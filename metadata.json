@@ -1,0 +1,5 @@
+{
+  "name": "Hex Siege — Tactical Strategy",
+  "description": "Asynchronous turn-based hexagonal tactical strategy game with local pass-and-play and online multiplayer.",
+  "requestFramePermissions": []
+}

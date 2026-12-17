@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Hex Siege — Tactical Strategy</title>
+  <meta name="description" content="Asynchronous turn-based hexagonal tactical strategy game with local pass-and-play and online multiplayer." />
+  <meta property="og:title" content="Hex Siege — Tactical Strategy" />
+  <meta property="og:description" content="Asynchronous turn-based hexagonal tactical strategy game with local pass-and-play and online multiplayer." />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -244,7 +247,8 @@
           <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-amber-300 tracking-wide">HEX SIEGE</h1>
           <p class="text-xs sm:text-sm text-zinc-400">Asynchronous Turn-Based Strategy — Play at your own pace</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-lobby-ai" class="end-turn-btn px-3 py-2">🤖 Play vs AI</button>
           <button id="btn-lobby-local" class="hud-btn px-3 py-2">⚔️ Local Pass &amp; Play</button>
           <button id="btn-lobby-rules" class="hud-btn px-3 py-2">? Rules</button>
         </div>
@@ -513,6 +517,42 @@
     </div>
   </div>
 
+  <!-- Play vs AI Setup Modal -->
+  <div id="ai-setup-modal" class="modal-backdrop hidden">
+    <div class="modal-card space-y-4">
+      <div class="flex items-center justify-between border-b border-amber-500/30 pb-3">
+        <div>
+          <h2 class="font-display text-lg font-bold text-amber-300">Play vs AI</h2>
+          <p class="text-[11px] text-zinc-400">Practice tactics and siege strategy against a computer opponent.</p>
+        </div>
+        <button id="close-ai-setup" class="hud-btn">✕</button>
+      </div>
+
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold text-amber-200">AI Difficulty</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" class="ai-diff-btn hud-btn justify-center py-2" data-diff="easy">Easy</button>
+          <button type="button" class="ai-diff-btn end-turn-btn justify-center py-2" data-diff="medium">Medium</button>
+          <button type="button" class="ai-diff-btn hud-btn justify-center py-2" data-diff="hard">Hard</button>
+        </div>
+        <p id="ai-diff-desc" class="text-[11px] text-zinc-400">Balanced tactical AI that uses bridges, heals damaged troops, and sieges gates.</p>
+      </div>
+
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold text-amber-200">Your Army</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" class="ai-side-btn end-turn-btn justify-center py-2" data-side="black">♜ Black (Move 1st)</button>
+          <button type="button" class="ai-side-btn hud-btn justify-center py-2" data-side="red">♜ Red (Move 2nd)</button>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-amber-500/20">
+        <button id="btn-cancel-ai-setup" class="hud-btn px-4 py-2">Cancel</button>
+        <button id="btn-start-ai-match" class="end-turn-btn px-5 py-2">Start Match ▶</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
@@ -523,11 +563,14 @@
       sendPasswordResetEmail,
       GoogleAuthProvider,
       signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
       signOut
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore,
       doc,
+      getDoc,
       setDoc,
       addDoc,
       updateDoc,
@@ -561,11 +604,16 @@
     let unsubGames = null;
     let authMode = 'signin';
 
-    // Online vs Local mode tracking
-    let gameMode = 'local'; // 'local' | 'online'
+    // Online vs Local vs AI mode tracking
+    let gameMode = 'local'; // 'local' | 'online' | 'ai'
     let activeOnlineGameId = null;
     let activeOnlineGameMeta = null;
     let myOnlineSide = null; // 'black' | 'red' | null
+    let aiDifficulty = 'medium'; // 'easy' | 'medium' | 'hard'
+    let myAISide = 'black'; // 'black' | 'red'
+    let aiThinking = false;
+    let aiRunToken = 0;
+    let aiTrail = null; // { fromC, fromR, toC, toR, kind }
 
     // =========================================================================
     // 2. BOARD CONSTANTS & FLAT-TOP HEX GEOMETRY (9x9)
@@ -822,20 +870,21 @@
     function canControlCurrentTurn() {
       if (!state || state.winner) return false;
       if (gameMode === 'local') return true;
+      if (gameMode === 'ai') return state.turn === myAISide && !aiThinking;
       return myOnlineSide === state.turn;
     }
 
     // =========================================================================
     // 4. LEGAL ACTIONS COMPUTATION
     // =========================================================================
-    function computeUnitActions(u) {
+    function computeUnitActions(u, allowAI = false) {
       const moves = new Map();       // "c,r" -> { c, r, dir }
       const attacks = new Map();     // "c,r" -> { c, r, targetId, ranged, dir }
       const swaps = new Map();       // "c,r" -> { c, r, partnerId, dir }
       const gateAttacks = new Map(); // "castleKey" -> { team, gateIdx, ranged }
       let castleCapture = null;
 
-      if (!u || u.team !== state.turn || !canControlCurrentTurn()) {
+      if (!u || u.team !== state.turn || (!allowAI && !canControlCurrentTurn())) {
         return { moves, attacks, swaps, gateAttacks, castleCapture };
       }
 
@@ -983,7 +1032,7 @@
     // =========================================================================
     // 5. ACTION EXECUTION & VICTORY CHECKS
     // =========================================================================
-    function checkPostActionState() {
+    function checkPostActionState(fromAI = false) {
       // Reset siege counter if a castle is no longer under siege
       for (const team of ['black', 'red']) {
         if (!isCastleUnderSiege(team)) {
@@ -1021,20 +1070,31 @@
             }
           }, 260);
         }
+      } else if (!state.winner && gameMode === 'ai' && !fromAI && state.turn === myAISide) {
+        const anyReady = state.units.some(u => u.team === state.turn && getRemainingMP(u) > 0);
+        if (!anyReady) {
+          showToast('All units moved — click End Turn ▶');
+        }
       }
     }
 
-    function executeMove(u, destC, destR, dir) {
-      pushUndo();
+    function executeMove(u, destC, destR, dir, fromAI = false) {
+      if (!fromAI) {
+        aiTrail = null;
+        pushUndo();
+      }
       u.c = destC;
       u.r = destR;
       if (dir !== null && dir !== undefined) u.facing = dir;
       consumeStepMP(u, dir);
-      checkPostActionState();
+      checkPostActionState(fromAI);
     }
 
-    function executeSwap(u, partner, dir) {
-      pushUndo();
+    function executeSwap(u, partner, dir, fromAI = false) {
+      if (!fromAI) {
+        aiTrail = null;
+        pushUndo();
+      }
       const uc = u.c, ur = u.r;
       u.c = partner.c;
       u.r = partner.r;
@@ -1043,12 +1103,15 @@
       consumeStepMP(u, dir);
       const revDir = (dir + 3) % 6;
       consumeStepMP(partner, revDir);
-      showToast(`Swapped ${u.type} & ${partner.type}`);
-      checkPostActionState();
+      showToast(`${fromAI ? 'AI swapped' : 'Swapped'} ${u.type} & ${partner.type}`);
+      checkPostActionState(fromAI);
     }
 
-    function executeAttack(attacker, target, ranged, dir) {
-      pushUndo();
+    function executeAttack(attacker, target, ranged, dir, fromAI = false) {
+      if (!fromAI) {
+        aiTrail = null;
+        pushUndo();
+      }
       const tc = target.c;
       const tr = target.r;
 
@@ -1113,11 +1176,14 @@
         }
       }
 
-      checkPostActionState();
+      checkPostActionState(fromAI);
     }
 
-    function executeGateAttack(attacker, enemyTeam, gateIdx, info) {
-      pushUndo();
+    function executeGateAttack(attacker, enemyTeam, gateIdx, info, fromAI = false) {
+      if (!fromAI) {
+        aiTrail = null;
+        pushUndo();
+      }
       const castle = state.castles[enemyTeam];
       if (info.catapult) {
         castle.gates[gateIdx] = 0;
@@ -1151,11 +1217,14 @@
         showToast(`All gates of ${enemyTeam.toUpperCase()}'s castle are destroyed! Move in to win!`);
       }
 
-      checkPostActionState();
+      checkPostActionState(fromAI);
     }
 
-    function executeCastleCapture(u, destC, destR) {
-      pushUndo();
+    function executeCastleCapture(u, destC, destR, fromAI = false) {
+      if (!fromAI) {
+        aiTrail = null;
+        pushUndo();
+      }
       u.c = destC;
       u.r = destR;
       u.mp = 0;
@@ -1165,12 +1234,15 @@
       render();
     }
 
-    function executePillage() {
-      const u = getUnitById(selectedUnitId);
+    function executePillage(targetUnit = null, fromAI = false) {
+      const u = targetUnit || getUnitById(selectedUnitId);
       if (!u || u.team !== state.turn || u.hp >= 2 || getRemainingMP(u) <= 0) return;
       if (!canPillageTile(u.c, u.r)) return;
 
-      pushUndo();
+      if (!fromAI) {
+        aiTrail = null;
+        pushUndo();
+      }
       u.hp = 2;
       state.pillaged.push(keyOf(u.c, u.r));
       u.movedThisTurn = true;
@@ -1182,24 +1254,27 @@
         u.mp = 0;
       }
       showToast(`${capitalize(u.type)} pillaged the land and healed!`);
-      checkPostActionState();
+      checkPostActionState(fromAI);
     }
 
-    function executeRotateCatapult(newDir) {
-      const u = getUnitById(selectedUnitId);
+    function executeRotateCatapult(newDir, targetUnit = null, fromAI = false) {
+      const u = targetUnit || getUnitById(selectedUnitId);
       if (!u || u.type !== 'catapult' || u.team !== state.turn || getRemainingMP(u) <= 0) return;
       if (u.facing === newDir) return;
 
-      pushUndo();
+      if (!fromAI) {
+        aiTrail = null;
+        pushUndo();
+      }
       u.facing = newDir;
       u.mp = 0;
       u.movedThisTurn = true;
       showToast(`Catapult rotated to face ${DIR_NAMES[newDir]}`);
-      checkPostActionState();
+      checkPostActionState(fromAI);
     }
 
-    async function endTurn() {
-      if (!state || state.winner || !canControlCurrentTurn()) return;
+    async function endTurn(allowAI = false) {
+      if (!state || state.winner || (!allowAI && !canControlCurrentTurn())) return;
 
       const endingTeam = state.turn;
       const nextTeam = endingTeam === 'black' ? 'red' : 'black';
@@ -1226,19 +1301,30 @@
       if (gameMode === 'online') {
         undoStack = [];
         await saveOnlineTurn();
+      } else if (gameMode === 'ai') {
+        undoStack = [];
       }
 
       updateHighlights();
       updateHUD();
       render();
+
+      if (gameMode === 'ai' && !state.winner && state.turn !== myAISide) {
+        runAITurn();
+      }
     }
 
     function declareWinner(team, reason) {
       state.winner = team;
       state.winReason = reason;
-      document.getElementById('victory-title').textContent = `${team.toUpperCase()} WINS!`;
+      aiThinking = false;
+      aiRunToken++;
+      const winnerLabel = gameMode === 'ai'
+        ? (team === myAISide ? 'YOU WIN!' : 'AI WINS!')
+        : `${team.toUpperCase()} WINS!`;
+      document.getElementById('victory-title').textContent = winnerLabel;
       document.getElementById('victory-reason').textContent = reason;
-      document.getElementById('btn-victory-undo').classList.toggle('hidden', gameMode === 'online');
+      document.getElementById('btn-victory-undo').classList.toggle('hidden', gameMode === 'online' || undoStack.length === 0);
       document.getElementById('btn-victory-new').classList.toggle('hidden', gameMode === 'online');
       document.getElementById('victory-modal').classList.remove('hidden');
     }
@@ -1542,6 +1628,31 @@
           ctx.fillText('⇄', p.x + 17, p.y - 16.5);
           ctx.restore();
         }
+      }
+
+      // 6. Draw AI Action Trail Indicator so players can follow AI moves & shots
+      if (aiTrail) {
+        const pFrom = hexToWorld(aiTrail.fromC, aiTrail.fromR);
+        const pTo = hexToWorld(aiTrail.toC, aiTrail.toR);
+        const isHostile = aiTrail.kind === 'attack' || aiTrail.kind === 'gate' || aiTrail.kind === 'capture';
+        const strokeCol = isHostile ? '#fb7185' : '#fde047';
+        ctx.save();
+        if (aiTrail.fromC !== aiTrail.toC || aiTrail.fromR !== aiTrail.toR) {
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = 3.5;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          ctx.moveTo(pFrom.x, pFrom.y);
+          ctx.lineTo(pTo.x, pTo.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(pTo.x, pTo.y, 26, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
 
       ctx.restore();
@@ -1882,6 +1993,12 @@
       if (gameMode === 'online') {
         const myTurn = myOnlineSide === state.turn;
         label.textContent = myTurn ? `YOUR TURN (${state.turn.toUpperCase()})` : `OPPONENT'S TURN (${state.turn.toUpperCase()})`;
+      } else if (gameMode === 'ai') {
+        const myTurn = myAISide === state.turn;
+        const diffTag = aiDifficulty.toUpperCase();
+        label.textContent = myTurn
+          ? `YOUR TURN (${state.turn.toUpperCase()})`
+          : `AI ${diffTag} THINKING...`;
       } else {
         label.textContent = `${state.turn.toUpperCase()}'S TURN`;
       }
@@ -1911,7 +2028,7 @@
       renderGateDots('black', 'black-gates-dots', 'black-siege-tag');
       renderGateDots('red', 'red-gates-dots', 'red-siege-tag');
 
-      document.getElementById('btn-undo').disabled = undoStack.length === 0;
+      document.getElementById('btn-undo').disabled = undoStack.length === 0 || aiThinking;
       const endBtn = document.getElementById('btn-end-turn');
       endBtn.textContent = gameMode === 'online' ? 'Submit Turn ▶' : 'End Turn ▶';
       endBtn.disabled = !canControlCurrentTurn();
@@ -2081,6 +2198,15 @@
       document.getElementById('email-auth-info').classList.add('hidden');
     }
 
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function friendlyAuthError(err) {
       const code = err && err.code ? err.code : '';
       if (code === 'auth/email-already-in-use') return 'An account with this email already exists. Try signing in instead.';
@@ -2090,7 +2216,14 @@
         return 'Incorrect email or password. Please try again.';
       }
       if (code === 'auth/popup-closed-by-user') return 'Google sign-in window was closed before finishing.';
-      if (code === 'auth/unauthorized-domain') return 'This preview/site domain needs to be added to Firebase Authorized Domains (works once published on Cloudflare!).';
+      if (code === 'auth/cancelled-popup-request') return 'Another sign-in window is already open. Please finish or close it first.';
+      if (code === 'auth/popup-blocked') return 'Sign-in popup was blocked by your browser. Allow popups for this site or try again.';
+      if (code === 'auth/account-exists-with-different-credential') {
+        return 'An account already exists with this email using a different sign-in method.';
+      }
+      if (code === 'auth/unauthorized-domain') {
+        return `Domain "${window.location.hostname}" is not yet in Firebase Authentication → Settings → Authorized domains.`;
+      }
       if (code === 'auth/too-many-requests') return 'Too many attempts. Please wait a minute and try again.';
       return err && err.message ? err.message : 'Authentication failed. Please try again.';
     }
@@ -2160,16 +2293,17 @@
         row.className = 'flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#111714] border ' +
           (isMyTurn ? 'border-emerald-500/60' : 'border-amber-500/20');
 
+        const safeOppName = escapeHtml(oppName || 'Opponent');
         const statusBadge = g.winner
-          ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-900/60 text-amber-200">👑 ${g.winner.toUpperCase()} WON</span>`
+          ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-900/60 text-amber-200">👑 ${escapeHtml(g.winner.toUpperCase())} WON</span>`
           : isMyTurn
             ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-900/80 text-emerald-200">🟢 YOUR TURN</span>`
-            : `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">⏳ Waiting on ${oppName}</span>`;
+            : `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">⏳ Waiting on ${safeOppName}</span>`;
 
         row.innerHTML = `
           <div class="space-y-0.5">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-bold text-sm text-amber-100">vs ${oppName}</span>
+              <span class="font-bold text-sm text-amber-100">vs ${safeOppName}</span>
               ${statusBadge}
             </div>
             <div class="text-[11px] text-zinc-400">
@@ -2207,8 +2341,8 @@
         card.className = 'flex items-center justify-between gap-2 p-3 rounded-xl bg-[#111714] border border-amber-500/20';
         card.innerHTML = `
           <div class="min-w-0">
-            <div class="font-semibold text-sm text-amber-100 truncate">${p.displayName || 'Player'}</div>
-            <div class="text-[11px] text-zinc-400 truncate">${p.email || ''}</div>
+            <div class="font-semibold text-sm text-amber-100 truncate">${escapeHtml(p.displayName || 'Player')}</div>
+            <div class="text-[11px] text-zinc-400 truncate">${escapeHtml(p.email || '')}</div>
           </div>
           <button class="hud-btn px-3 py-1.5 text-xs shrink-0">⚔️ Challenge</button>
         `;
@@ -2252,6 +2386,9 @@
     }
 
     function openOnlineGame(gameDoc) {
+      aiRunToken++;
+      aiThinking = false;
+      aiTrail = null;
       gameMode = 'online';
       activeOnlineGameId = gameDoc.id;
       activeOnlineGameMeta = gameDoc;
@@ -2302,6 +2439,9 @@
         renderPlayersDirectory();
       }, err => {
         console.error('Players sync error:', err);
+        if (err && err.code === 'permission-denied') {
+          showToast('Firestore permission denied for players — check Firestore Security Rules.');
+        }
       });
 
       const gamesCol = collection(db, 'artifacts', appId, 'public', 'data', 'games');
@@ -2328,6 +2468,9 @@
         }
       }, err => {
         console.error('Games sync error:', err);
+        if (err && err.code === 'permission-denied') {
+          showToast('Firestore permission denied for games — check Firestore Security Rules.');
+        }
       });
     }
 
@@ -2341,21 +2484,43 @@
         auth = getAuth(fbApp);
         db = getFirestore(fbApp);
 
+        // Surface any error from mobile redirect sign-in fallback
+        getRedirectResult(auth).catch(err => {
+          console.error('Redirect sign-in error:', err);
+          const errEl = document.getElementById('email-auth-error');
+          if (errEl) {
+            errEl.textContent = friendlyAuthError(err);
+            errEl.classList.remove('hidden');
+          }
+        });
+
         onAuthStateChanged(auth, async user => {
           currentUser = user;
           if (user) {
-            // Ensure player record exists in directory
+            // Ensure player record exists without overwriting a custom displayName
             try {
               const fallbackName = user.displayName || (user.email ? user.email.split('@')[0] : 'Player');
               const playerRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', user.uid);
-              await setDoc(playerRef, {
-                uid: user.uid,
-                displayName: fallbackName,
-                email: (user.email || '').toLowerCase(),
-                updatedAt: Date.now()
-              }, { merge: true });
+              const existingSnap = await getDoc(playerRef);
+              if (!existingSnap.exists()) {
+                await setDoc(playerRef, {
+                  uid: user.uid,
+                  displayName: fallbackName,
+                  email: (user.email || '').toLowerCase(),
+                  updatedAt: Date.now()
+                }, { merge: true });
+              } else {
+                const existing = existingSnap.data();
+                const patch = { uid: user.uid, updatedAt: Date.now() };
+                if (!existing.displayName) patch.displayName = fallbackName;
+                if (!existing.email && user.email) patch.email = user.email.toLowerCase();
+                await setDoc(playerRef, patch, { merge: true });
+              }
             } catch (e) {
               console.error('Profile sync error:', e);
+              if (e && e.code === 'permission-denied') {
+                showToast('Firestore permission denied saving profile — check Firestore Security Rules.');
+              }
             }
             showLobbySignedIn();
             subscribeToLobbyData();
@@ -2373,9 +2538,544 @@
     }
 
     // =========================================================================
+    // 10B. TACTICAL AI ENGINE (EASY / MEDIUM / HARD)
+    // =========================================================================
+    const AI_UNIT_VALUE = {
+      catapult: 135,
+      knight: 120,
+      archer: 105,
+      pikeman: 75
+    };
+
+    const AI_DIFF_CONFIG = {
+      easy:   { jitter: 42, dangerWeight: 0.25, stepDelayMs: 260, desc: 'Forgiving AI that makes occasional mistakes — great for learning the rules.' },
+      medium: { jitter: 12, dangerWeight: 0.75, stepDelayMs: 220, desc: 'Balanced tactical AI that uses bridges, heals damaged troops, and sieges gates.' },
+      hard:   { jitter: 2,  dangerWeight: 1.15, stepDelayMs: 185, desc: 'Sharp tactical AI that protects its castle, hunts weak units, and presses sieges.' }
+    };
+
+    function computeLandBFS(targetHexes) {
+      const dist = new Map();
+      const queue = [];
+      for (const h of targetHexes) {
+        if (!inBounds(h.c, h.r) || isWater(h.c, h.r)) continue;
+        const k = keyOf(h.c, h.r);
+        if (!dist.has(k)) {
+          dist.set(k, 0);
+          queue.push(h);
+        }
+      }
+      let head = 0;
+      while (head < queue.length) {
+        const cur = queue[head++];
+        const curD = dist.get(keyOf(cur.c, cur.r));
+        for (const n of getNeighbors(cur.c, cur.r)) {
+          if (isWater(n.c, n.r)) continue;
+          if (getCastleAt(n.c, n.r)) continue;
+          const nk = keyOf(n.c, n.r);
+          if (!dist.has(nk)) {
+            dist.set(nk, curD + 1);
+            queue.push(n);
+          }
+        }
+      }
+      return dist;
+    }
+
+    function computeEnemyDangerMap(enemyTeam) {
+      // Map "c,r" -> { damage: number, knightInstantThreat: boolean, pikemanAdj: boolean }
+      const map = new Map();
+      const addThreat = (c, r, dmg, isKnight, isPike) => {
+        const k = keyOf(c, r);
+        const cur = map.get(k) || { damage: 0, knightInstantThreat: false, pikemanAdj: false };
+        cur.damage += dmg;
+        if (isKnight) cur.knightInstantThreat = true;
+        if (isPike) cur.pikemanAdj = true;
+        map.set(k, cur);
+      };
+
+      for (const e of state.units) {
+        if (e.team !== enemyTeam) continue;
+        if (e.type === 'pikeman') {
+          for (const n of getNeighbors(e.c, e.r)) {
+            if (!isWater(n.c, n.r) && !getCastleAt(n.c, n.r)) {
+              addThreat(n.c, n.r, 1, false, true);
+            }
+          }
+        } else if (e.type === 'archer') {
+          for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+              const d = hexDistance(e.c, e.r, c, r);
+              if (d >= 1 && d <= 2) {
+                addThreat(c, r, 1, false, false);
+              }
+            }
+          }
+        } else if (e.type === 'catapult') {
+          let cc = e.c, cr = e.r;
+          for (let dist = 1; dist <= 3; dist++) {
+            const nxt = getNeighbor(cc, cr, e.facing);
+            if (!nxt) break;
+            cc = nxt.c;
+            cr = nxt.r;
+            addThreat(cc, cr, 1, false, false);
+          }
+        } else if (e.type === 'knight') {
+          // 1-step & 2-step land reach + 3-step straight charge
+          const visited = new Set([keyOf(e.c, e.r)]);
+          const step1 = [];
+          for (let d = 0; d < 6; d++) {
+            const n1 = getNeighbor(e.c, e.r, d);
+            if (!n1 || isWater(n1.c, n1.r) || getCastleAt(n1.c, n1.r)) continue;
+            addThreat(n1.c, n1.r, 1, true, false);
+            visited.add(keyOf(n1.c, n1.r));
+            if (!getUnitAt(n1.c, n1.r)) {
+              step1.push({ c: n1.c, r: n1.r, dir: d });
+            }
+          }
+          for (const s1 of step1) {
+            for (let d2 = 0; d2 < 6; d2++) {
+              const n2 = getNeighbor(s1.c, s1.r, d2);
+              if (!n2 || isWater(n2.c, n2.r) || getCastleAt(n2.c, n2.r)) continue;
+              const k2 = keyOf(n2.c, n2.r);
+              if (!visited.has(k2)) {
+                visited.add(k2);
+                addThreat(n2.c, n2.r, 1, true, false);
+              }
+              if (d2 === s1.dir && !getUnitAt(n2.c, n2.r)) {
+                const n3 = getNeighbor(n2.c, n2.r, d2);
+                if (n3 && !isWater(n3.c, n3.r) && !getCastleAt(n3.c, n3.r)) {
+                  const k3 = keyOf(n3.c, n3.r);
+                  if (!visited.has(k3)) {
+                    visited.add(k3);
+                    addThreat(n3.c, n3.r, 1, true, false);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      return map;
+    }
+
+    function evaluateHexDanger(u, c, r, dangerMap, dangerWeight) {
+      const info = dangerMap.get(keyOf(c, r));
+      if (!info) return 0;
+      const val = AI_UNIT_VALUE[u.type] || 80;
+      let penalty = 0;
+
+      if (info.knightInstantThreat && (u.type === 'archer' || u.type === 'catapult')) {
+        penalty += val * 0.92;
+      } else if (info.damage >= u.hp) {
+        penalty += val * 0.68;
+      } else {
+        penalty += info.damage * (val * 0.24);
+      }
+
+      if (u.type === 'knight' && info.pikemanAdj) {
+        penalty += 26;
+      }
+
+      return penalty * dangerWeight;
+    }
+
+    function getBestCatapultFiringBonus(c, r, facing, enemyTeam) {
+      const enemyCastle = state.castles[enemyTeam];
+      const enemyCastleOpen = isCastleOpen(enemyCastle);
+      let bonus = 0;
+      let cc = c, cr = r;
+      for (let d = 1; d <= 3; d++) {
+        const nxt = getNeighbor(cc, cr, facing);
+        if (!nxt) break;
+        cc = nxt.c;
+        cr = nxt.r;
+        const occ = getUnitAt(cc, cr);
+        if (occ && occ.team === enemyTeam) {
+          bonus = Math.max(bonus, (AI_UNIT_VALUE[occ.type] || 80) * (occ.hp === 1 ? 0.95 : 0.6));
+        }
+        const cas = getCastleAt(cc, cr);
+        if (cas && cas.team === enemyTeam && !enemyCastleOpen) {
+          const incomingGateDir = (facing + 3) % 6;
+          const gateIdx = enemyCastle.gateDirs.indexOf(incomingGateDir);
+          if (gateIdx !== -1 && enemyCastle.gates[gateIdx] > 0) {
+            bonus = Math.max(bonus, 155);
+          }
+        }
+      }
+      return bonus;
+    }
+
+    function pickBestAIAction(aiTeam, doneUnitIds, swappedPairs) {
+      const cfg = AI_DIFF_CONFIG[aiDifficulty] || AI_DIFF_CONFIG.medium;
+      const enemyTeam = aiTeam === 'black' ? 'red' : 'black';
+      const myCastle = state.castles[aiTeam];
+      const enemyCastle = state.castles[enemyTeam];
+      const enemyCastleOpen = isCastleOpen(enemyCastle);
+
+      // Build BFS goals around enemy castle gates (or open castle neighbors)
+      const enemyGateHexes = [];
+      for (let i = 0; i < 3; i++) {
+        if (enemyCastleOpen || enemyCastle.gates[i] > 0) {
+          const adj = getGateAdjacentHex(enemyCastle, i);
+          if (adj) enemyGateHexes.push(adj);
+        }
+      }
+      const distToEnemyGates = computeLandBFS(enemyGateHexes);
+
+      // Build defensive BFS if enemy units are near our castle
+      const threateningEnemies = state.units.filter(e =>
+        e.team === enemyTeam && hexDistance(e.c, e.r, myCastle.c, myCastle.r) <= 3
+      );
+      const myCastleUnderThreat = threateningEnemies.length > 0 || myCastle.siegeTurns > 0;
+      const distToThreats = myCastleUnderThreat
+        ? computeLandBFS(threateningEnemies.map(e => ({ c: e.c, r: e.r })))
+        : null;
+
+      // Nearest enemy BFS for hunting
+      const allEnemyHexes = state.units.filter(e => e.team === enemyTeam).map(e => ({ c: e.c, r: e.r }));
+      const distToAnyEnemy = computeLandBFS(allEnemyHexes);
+
+      // Precompute intact enemy gate adjacent keys
+      const intactEnemyGateAdjKeys = new Set();
+      let besiegedCount = 0;
+      for (let i = 0; i < 3; i++) {
+        if (isGateBesieged(enemyTeam, i)) besiegedCount++;
+        if (enemyCastle.gates[i] > 0) {
+          const adj = getGateAdjacentHex(enemyCastle, i);
+          if (adj) intactEnemyGateAdjKeys.add(keyOf(adj.c, adj.r));
+        }
+      }
+
+      const dangerMap = computeEnemyDangerMap(enemyTeam);
+      const readyUnits = state.units.filter(u =>
+        u.team === aiTeam && getRemainingMP(u) > 0 && !doneUnitIds.has(u.id)
+      );
+
+      let bestChoice = null;
+      let bestScore = -Infinity;
+
+      const jitter = () => (Math.random() - 0.5) * 2 * cfg.jitter;
+
+      for (const u of readyUnits) {
+        const actions = computeUnitActions(u, true);
+        const curKey = keyOf(u.c, u.r);
+        const curGateDist = distToEnemyGates.has(curKey) ? distToEnemyGates.get(curKey) : 14;
+        const curEnemyDist = distToAnyEnemy.has(curKey) ? distToAnyEnemy.get(curKey) : 14;
+        const curDanger = evaluateHexDanger(u, u.c, u.r, dangerMap, cfg.dangerWeight);
+        const onEnemyGate = intactEnemyGateAdjKeys.has(curKey);
+        const myVal = AI_UNIT_VALUE[u.type] || 80;
+
+        // Baseline "hold position" score for this unit
+        let holdScore = 4;
+        if (onEnemyGate) holdScore += 75;
+        if (u.type === 'archer' && curEnemyDist === 2 && curDanger < 20) holdScore += 16;
+
+        let unitBestAction = { kind: 'hold', unit: u, score: holdScore };
+
+        const consider = (action, rawScore) => {
+          const score = rawScore + jitter();
+          if (score > unitBestAction.score) {
+            unitBestAction = { ...action, unit: u, score };
+          }
+        };
+
+        // 1. Instant Win: Castle Capture
+        if (actions.castleCapture) {
+          return {
+            kind: 'capture',
+            unit: u,
+            c: actions.castleCapture.c,
+            r: actions.castleCapture.r,
+            score: 100000
+          };
+        }
+
+        // 2. Attack Enemy Units
+        for (const atk of actions.attacks.values()) {
+          const target = getUnitById(atk.targetId);
+          if (!target) continue;
+          const tVal = AI_UNIT_VALUE[target.type] || 80;
+          const targetNearMyCastle = hexDistance(target.c, target.r, myCastle.c, myCastle.r) <= 2;
+          let score = 0;
+
+          if (atk.ranged) {
+            const kills = target.hp <= 1;
+            score = kills ? (tVal * 1.55 + 70) : (tVal * 0.85 + 35);
+            if (targetNearMyCastle) score += 75;
+            if (u.type === 'catapult' && target.type === 'catapult') score += 35;
+          } else {
+            // Melee combat evaluation
+            if (u.type === 'knight' && target.type === 'archer' || u.type === 'knight' && target.type === 'catapult') {
+              // Instant kill!
+              const landingDanger = evaluateHexDanger(u, target.c, target.r, dangerMap, cfg.dangerWeight);
+              score = tVal * 1.7 + 90 - landingDanger * 0.55;
+            } else if (u.type === 'knight' && target.type === 'pikeman') {
+              const targetDies = target.hp <= 1;
+              const attackerDies = u.hp <= 1;
+              if (targetDies && !attackerDies) {
+                const landingDanger = evaluateHexDanger({ ...u, hp: 1 }, target.c, target.r, dangerMap, cfg.dangerWeight);
+                score = tVal * 1.15 - 45 - landingDanger * 0.5;
+              } else if (targetDies && attackerDies) {
+                score = tVal - myVal * 0.65; // mutual kill
+              } else if (!targetDies && attackerDies) {
+                score = -120; // suicide!
+              } else {
+                score = tVal * 0.45 - 55; // both damaged, usually bad for knight
+              }
+            } else {
+              // Standard melee (Pikeman vs any, Knight vs Knight)
+              const kills = target.hp <= 1;
+              const landingDanger = kills
+                ? evaluateHexDanger(u, target.c, target.r, dangerMap, cfg.dangerWeight)
+                : curDanger;
+              score = kills ? (tVal * 1.5 + 65 - landingDanger * 0.45) : (tVal * 0.78 + 30 - curDanger * 0.25);
+            }
+            if (targetNearMyCastle) score += 85;
+            if (onEnemyGate && !atk.ranged) score -= 25;
+          }
+
+          consider({ kind: 'attack', targetId: target.id, c: target.c, r: target.r, ranged: atk.ranged, dir: atk.dir }, score);
+        }
+
+        // 3. Gate Attacks
+        for (const [k, info] of actions.gateAttacks.entries()) {
+          const [gc, gr] = k.split(',').map(Number);
+          const gateHp = enemyCastle.gates[info.gateIdx];
+          const remainingIntact = enemyCastle.gates.filter(g => g > 0).length;
+          const willDestroy = info.catapult || gateHp <= 1;
+          let score = info.catapult ? 235 : (willDestroy ? 165 : 110);
+          if (willDestroy && remainingIntact === 1) score += 260; // Opens the castle!
+          consider({ kind: 'gate', c: gc, r: gr, info }, score);
+        }
+
+        // 4. Pillage & Heal
+        if (u.hp === 1 && canPillageTile(u.c, u.r)) {
+          let score = myVal * 0.95 + 30;
+          if (curDanger > 10) score += 45;
+          if (u.type === 'knight' && u.mp >= 2) score += 25; // Still has 1 MP after pillaging
+          consider({ kind: 'pillage', c: u.c, r: u.r }, score);
+        }
+
+        // 5. Catapult Rotation
+        if (u.type === 'catapult') {
+          const curFireBonus = getBestCatapultFiringBonus(u.c, u.r, u.facing, enemyTeam);
+          for (let d = 0; d < 6; d++) {
+            if (d === u.facing) continue;
+            const fireBonus = getBestCatapultFiringBonus(u.c, u.r, d, enemyTeam);
+            const fwd = getNeighbor(u.c, u.r, d);
+            let navBonus = 0;
+            if (fwd && !isWater(fwd.c, fwd.r) && !getCastleAt(fwd.c, fwd.r)) {
+              const fwdDist = distToEnemyGates.has(keyOf(fwd.c, fwd.r)) ? distToEnemyGates.get(keyOf(fwd.c, fwd.r)) : 14;
+              if (fwdDist < curGateDist) navBonus = (curGateDist - fwdDist) * 28 + 18;
+            }
+            const curFwd = getNeighbor(u.c, u.r, u.facing);
+            const curBlocked = !curFwd || isWater(curFwd.c, curFwd.r) || !!getCastleAt(curFwd.c, curFwd.r);
+
+            let rotScore = 0;
+            if (fireBonus > curFireBonus + 20) {
+              rotScore = fireBonus * 0.85 + 20;
+            } else if (curFireBonus === 0 && navBonus > 0 && (curBlocked || navBonus > 32)) {
+              rotScore = navBonus;
+            }
+            if (rotScore > 0) {
+              consider({ kind: 'rotate', dir: d, c: u.c, r: u.r }, rotScore);
+            }
+          }
+        }
+
+        // 6. Moves
+        for (const mv of actions.moves.values()) {
+          const mk = keyOf(mv.c, mv.r);
+          const newGateDist = distToEnemyGates.has(mk) ? distToEnemyGates.get(mk) : 14;
+          const newEnemyDist = distToAnyEnemy.has(mk) ? distToAnyEnemy.get(mk) : 14;
+          const newDanger = evaluateHexDanger(u, mv.c, mv.r, dangerMap, cfg.dangerWeight);
+
+          let score = 0;
+
+          // Progress toward enemy castle / gates
+          const gateProgress = curGateDist - newGateDist;
+          score += gateProgress * (enemyCastleOpen ? 55 : 24);
+
+          // Progress toward enemy army
+          const enemyProgress = curEnemyDist - newEnemyDist;
+          if (u.type === 'archer') {
+            // Archers love being exactly distance 2 from an enemy (safe ranged poke!)
+            const near2 = state.units.some(e => e.team === enemyTeam && hexDistance(mv.c, mv.r, e.c, e.r) === 2);
+            const near1 = state.units.some(e => e.team === enemyTeam && hexDistance(mv.c, mv.r, e.c, e.r) === 1);
+            if (near2 && !near1) score += 34;
+            if (near1) score -= 28;
+            score += enemyProgress * 12;
+          } else if (u.type === 'knight') {
+            score += enemyProgress * 18;
+            // Bonus for keeping straight-line momentum on step 1/2 to unlock 3rd step
+            if (u.stepsTaken === 1 && u.straightDir === mv.dir) score += 16;
+            // Extra bonus for hunting enemy archers/catapults
+            const nearSoft = state.units.some(e =>
+              e.team === enemyTeam && (e.type === 'archer' || e.type === 'catapult') &&
+              hexDistance(mv.c, mv.r, e.c, e.r) <= 2
+            );
+            if (nearSoft) score += 24;
+          } else if (u.type === 'catapult') {
+            const fireAfterMove = getBestCatapultFiringBonus(mv.c, mv.r, u.facing, enemyTeam);
+            score += fireAfterMove * 0.55;
+          } else {
+            // Pikeman
+            score += enemyProgress * 15;
+          }
+
+          // Stepping onto a siege hex adjacent to an intact enemy gate
+          if (intactEnemyGateAdjKeys.has(mk)) {
+            score += besiegedCount === 2 ? 170 : 85;
+          }
+          // Leaving an already-besieged gate is discouraged unless capturing
+          if (onEnemyGate && !intactEnemyGateAdjKeys.has(mk)) {
+            score -= 75;
+          }
+
+          // Castle defense priority when our castle is threatened
+          if (myCastleUnderThreat && distToThreats) {
+            const curTD = distToThreats.has(curKey) ? distToThreats.get(curKey) : 14;
+            const newTD = distToThreats.has(mk) ? distToThreats.get(mk) : 14;
+            if (curTD <= 5) {
+              score += (curTD - newTD) * 32;
+            }
+          }
+
+          // Bridge crossing incentive (don't camp passively behind river)
+          if (isBridge(mv.c, mv.r)) score += 14;
+
+          // Damaged unit seeks unpillaged green land to heal
+          if (u.hp === 1 && canPillageTile(mv.c, mv.r)) score += 28;
+
+          // Safety adjustment
+          score += (curDanger - newDanger) * 0.72;
+
+          consider({ kind: 'move', c: mv.c, r: mv.r, dir: mv.dir }, score);
+        }
+
+        // 7. Swaps (unblock bridges / push healthy fighters forward)
+        for (const sw of actions.swaps.values()) {
+          const partner = getUnitById(sw.partnerId);
+          if (!partner) continue;
+          const pairKey = [u.id, partner.id].sort((a, b) => a - b).join('-');
+          if (swappedPairs.has(pairKey)) continue;
+
+          const pk = keyOf(partner.c, partner.r);
+          const pGateDist = distToEnemyGates.has(pk) ? distToEnemyGates.get(pk) : 14;
+          let swapScore = 0;
+
+          // Good swap: damaged front unit swaps back with healthy unit, OR faster/stronger attacker moves closer to front
+          if (u.hp === 2 && partner.hp === 1 && pGateDist < curGateDist) {
+            swapScore = 44;
+          } else if (u.type === 'knight' && partner.type === 'pikeman' && pGateDist < curGateDist && isBridge(partner.c, partner.r)) {
+            swapScore = 36;
+          } else if (u.type !== 'catapult' && partner.type === 'archer' && pGateDist < curGateDist) {
+            swapScore = 24;
+          }
+
+          if (swapScore > 0) {
+            consider({ kind: 'swap', partnerId: partner.id, c: partner.c, r: partner.r, dir: sw.dir, pairKey }, swapScore);
+          }
+        }
+
+        if (unitBestAction.kind === 'hold') {
+          doneUnitIds.add(u.id);
+        } else if (unitBestAction.score > bestScore) {
+          bestScore = unitBestAction.score;
+          bestChoice = unitBestAction;
+        }
+      }
+
+      return bestChoice;
+    }
+
+    async function runAITurn() {
+      const token = ++aiRunToken;
+      const aiTeam = myAISide === 'black' ? 'red' : 'black';
+      const cfg = AI_DIFF_CONFIG[aiDifficulty] || AI_DIFF_CONFIG.medium;
+
+      aiThinking = true;
+      selectedUnitId = null;
+      aiTrail = null;
+      updateHighlights();
+      updateHUD();
+      render();
+
+      const wait = ms => new Promise(res => setTimeout(res, ms));
+      await wait(320);
+
+      const doneUnitIds = new Set();
+      const swappedPairs = new Set();
+      let safetySteps = 0;
+
+      while (safetySteps < 55) {
+        if (token !== aiRunToken || !state || state.winner || gameMode !== 'ai' || state.turn !== aiTeam) {
+          aiThinking = false;
+          return;
+        }
+
+        const choice = pickBestAIAction(aiTeam, doneUnitIds, swappedPairs);
+        if (!choice) break;
+
+        const u = getUnitById(choice.unit.id);
+        if (!u || getRemainingMP(u) <= 0) {
+          doneUnitIds.add(choice.unit.id);
+          continue;
+        }
+
+        const fromC = u.c;
+        const fromR = u.r;
+        aiTrail = { fromC, fromR, toC: choice.c, toR: choice.r, kind: choice.kind };
+
+        if (choice.kind === 'capture') {
+          executeCastleCapture(u, choice.c, choice.r, true);
+          break;
+        } else if (choice.kind === 'attack') {
+          const target = getUnitById(choice.targetId);
+          if (target) executeAttack(u, target, choice.ranged, choice.dir, true);
+        } else if (choice.kind === 'gate') {
+          executeGateAttack(u, choice.info.team, choice.info.gateIdx, choice.info, true);
+        } else if (choice.kind === 'pillage') {
+          executePillage(u, true);
+        } else if (choice.kind === 'rotate') {
+          executeRotateCatapult(choice.dir, u, true);
+        } else if (choice.kind === 'swap') {
+          const partner = getUnitById(choice.partnerId);
+          if (partner) {
+            swappedPairs.add(choice.pairKey);
+            executeSwap(u, partner, choice.dir, true);
+          }
+        } else if (choice.kind === 'move') {
+          executeMove(u, choice.c, choice.r, choice.dir, true);
+        }
+
+        safetySteps++;
+        if (state.winner) break;
+        await wait(cfg.stepDelayMs);
+      }
+
+      if (token !== aiRunToken) return;
+      aiThinking = false;
+      aiTrail = null;
+
+      if (state && !state.winner && gameMode === 'ai' && state.turn === aiTeam) {
+        await endTurn(true);
+        if (token === aiRunToken && !state.winner) {
+          showToast(`Your turn (${myAISide.toUpperCase()})!`);
+        }
+      } else {
+        updateHUD();
+        render();
+      }
+    }
+
+    // =========================================================================
     // 11. UI EVENT LISTENERS & STARTUP
     // =========================================================================
     function startLocalGame() {
+      aiRunToken++;
+      aiThinking = false;
+      aiTrail = null;
       gameMode = 'local';
       activeOnlineGameId = null;
       activeOnlineGameMeta = null;
@@ -2393,12 +3093,84 @@
       render();
     }
 
+    function startAIGame(side = myAISide, difficulty = aiDifficulty) {
+      aiRunToken++;
+      aiThinking = false;
+      aiTrail = null;
+      gameMode = 'ai';
+      myAISide = side;
+      aiDifficulty = difficulty;
+      activeOnlineGameId = null;
+      activeOnlineGameMeta = null;
+      myOnlineSide = null;
+      state = createInitialState();
+      undoStack = [];
+      selectedUnitId = null;
+
+      document.getElementById('ai-setup-modal').classList.add('hidden');
+      document.getElementById('lobby-screen').classList.add('hidden');
+      document.getElementById('victory-modal').classList.add('hidden');
+      resizeCanvas();
+      fitBoardToView();
+      updateHighlights();
+      updateHUD();
+      render();
+
+      if (state.turn !== myAISide) {
+        runAITurn();
+      } else {
+        showToast(`Playing as ${myAISide.toUpperCase()} vs ${capitalize(aiDifficulty)} AI!`);
+      }
+    }
+
+    function updateAISetupModalUI() {
+      document.querySelectorAll('.ai-diff-btn').forEach(btn => {
+        const active = btn.dataset.diff === aiDifficulty;
+        btn.className = `ai-diff-btn ${active ? 'end-turn-btn' : 'hud-btn'} justify-center py-2`;
+      });
+      document.querySelectorAll('.ai-side-btn').forEach(btn => {
+        const active = btn.dataset.side === myAISide;
+        btn.className = `ai-side-btn ${active ? 'end-turn-btn' : 'hud-btn'} justify-center py-2`;
+      });
+      const cfg = AI_DIFF_CONFIG[aiDifficulty] || AI_DIFF_CONFIG.medium;
+      document.getElementById('ai-diff-desc').textContent = cfg.desc;
+    }
+
     // Lobby buttons
+    document.getElementById('btn-lobby-ai').addEventListener('click', () => {
+      updateAISetupModalUI();
+      document.getElementById('ai-setup-modal').classList.remove('hidden');
+    });
+    document.getElementById('close-ai-setup').addEventListener('click', () => {
+      document.getElementById('ai-setup-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-cancel-ai-setup').addEventListener('click', () => {
+      document.getElementById('ai-setup-modal').classList.add('hidden');
+    });
+    document.querySelectorAll('.ai-diff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aiDifficulty = btn.dataset.diff;
+        updateAISetupModalUI();
+      });
+    });
+    document.querySelectorAll('.ai-side-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        myAISide = btn.dataset.side;
+        updateAISetupModalUI();
+      });
+    });
+    document.getElementById('btn-start-ai-match').addEventListener('click', () => {
+      startAIGame(myAISide, aiDifficulty);
+    });
+
     document.getElementById('btn-lobby-local').addEventListener('click', startLocalGame);
     document.getElementById('btn-lobby-rules').addEventListener('click', () => {
       document.getElementById('rules-modal').classList.remove('hidden');
     });
     document.getElementById('btn-open-lobby').addEventListener('click', () => {
+      aiRunToken++;
+      aiThinking = false;
+      aiTrail = null;
       document.getElementById('lobby-screen').classList.remove('hidden');
     });
 
@@ -2406,18 +3178,42 @@
     document.getElementById('tab-signin').addEventListener('click', () => setAuthMode('signin'));
     document.getElementById('tab-signup').addEventListener('click', () => setAuthMode('signup'));
 
+    let googleSignInBusy = false;
     document.getElementById('btn-google-signin').addEventListener('click', async () => {
-      if (!auth || !db) return;
+      if (!auth || !db || googleSignInBusy) return;
+      const btn = document.getElementById('btn-google-signin');
       const errEl = document.getElementById('email-auth-error');
       const infoEl = document.getElementById('email-auth-info');
       errEl.classList.add('hidden');
       infoEl.classList.add('hidden');
+
+      googleSignInBusy = true;
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-wait');
+
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+
       try {
-        const provider = new GoogleAuthProvider();
         await signInWithPopup(auth, provider);
       } catch (err) {
-        errEl.textContent = friendlyAuthError(err);
-        errEl.classList.remove('hidden');
+        const code = err && err.code ? err.code : '';
+        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+          try {
+            await signInWithRedirect(auth, provider);
+            return;
+          } catch (redirectErr) {
+            errEl.textContent = friendlyAuthError(redirectErr);
+            errEl.classList.remove('hidden');
+          }
+        } else {
+          errEl.textContent = friendlyAuthError(err);
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        googleSignInBusy = false;
+        btn.disabled = false;
+        btn.classList.remove('opacity-60', 'cursor-wait');
       }
     });
 
@@ -2534,8 +3330,11 @@
 
     // Game HUD buttons
     document.getElementById('btn-undo').addEventListener('click', undoLastAction);
-    document.getElementById('btn-end-turn').addEventListener('click', endTurn);
-    document.getElementById('btn-reset').addEventListener('click', startLocalGame);
+    document.getElementById('btn-end-turn').addEventListener('click', () => endTurn(false));
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      if (gameMode === 'ai') startAIGame(myAISide, aiDifficulty);
+      else startLocalGame();
+    });
     document.getElementById('btn-rules').addEventListener('click', () => {
       document.getElementById('rules-modal').classList.remove('hidden');
     });
@@ -2561,6 +3360,9 @@
       try {
         const parsed = JSON.parse(document.getElementById('saveload-textarea').value.trim());
         if (!parsed || !parsed.units || !parsed.castles) throw new Error('Invalid code');
+        aiRunToken++;
+        aiThinking = false;
+        aiTrail = null;
         gameMode = 'local';
         state = parsed;
         undoStack = [];
@@ -2578,10 +3380,16 @@
     // Victory Modal buttons
     document.getElementById('btn-victory-undo').addEventListener('click', undoLastAction);
     document.getElementById('btn-victory-lobby').addEventListener('click', () => {
+      aiRunToken++;
+      aiThinking = false;
+      aiTrail = null;
       document.getElementById('victory-modal').classList.add('hidden');
       document.getElementById('lobby-screen').classList.remove('hidden');
     });
-    document.getElementById('btn-victory-new').addEventListener('click', startLocalGame);
+    document.getElementById('btn-victory-new').addEventListener('click', () => {
+      if (gameMode === 'ai') startAIGame(myAISide, aiDifficulty);
+      else startLocalGame();
+    });
 
     // Floating Pillage & Compass widgets
     document.getElementById('btn-pillage-action').addEventListener('click', e => {

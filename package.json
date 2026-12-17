@@ -1,0 +1,15 @@
+{
+  "name": "hex-siege",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port=3000 --host=0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --port=3000 --host=0.0.0.0",
+    "lint": "node -e \"const fs=require('fs'); const html=fs.readFileSync('index.html','utf8'); if(!html.includes('</html>')) process.exit(1); console.log('Lint passed');\""
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}
