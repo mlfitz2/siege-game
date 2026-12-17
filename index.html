@@ -235,6 +235,45 @@
       border-color: #f3c64f;
       box-shadow: 0 0 0 2px rgba(243, 198, 79, 0.2);
     }
+    .casualty-tray {
+      position: absolute;
+      top: 10px;
+      z-index: 18;
+      width: 58px;
+      max-height: calc(100% - 138px);
+      overflow-y: auto;
+      background: rgba(15, 21, 18, 0.84);
+      border: 1px solid rgba(243, 198, 79, 0.28);
+      border-radius: 12px;
+      padding: 6px 5px;
+      backdrop-filter: blur(4px);
+      pointer-events: auto;
+      scrollbar-width: none;
+    }
+    .casualty-tray::-webkit-scrollbar { display: none; }
+    @media (min-width: 640px) {
+      .casualty-tray {
+        width: 78px;
+        padding: 8px 6px;
+      }
+    }
+    .casualty-chip {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #f3c64f;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+      flex-shrink: 0;
+    }
+    @media (min-width: 640px) {
+      .casualty-chip {
+        width: 28px;
+        height: 28px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -353,6 +392,23 @@
         </div>
       </section>
 
+      <!-- Saved / Active AI Match Banner (visible signed in or out) -->
+      <section id="lobby-ai-active-section" class="hidden lobby-card p-4 sm:p-5 space-y-2.5 border-amber-400/50">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-display text-sm sm:text-base font-bold text-amber-300">🤖 Active AI Match</span>
+              <span id="lobby-ai-active-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-900/80 text-emerald-200">In Progress</span>
+            </div>
+            <p id="lobby-ai-active-meta" class="text-[11px] text-zinc-400"></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-lobby-ai-resume" class="end-turn-btn px-3.5 py-1.5 text-xs">▶ Resume Match</button>
+            <button id="btn-lobby-ai-abandon" class="hud-btn px-3 py-1.5 text-xs text-rose-300 border-rose-500/40">Abandon</button>
+          </div>
+        </div>
+      </section>
+
       <!-- Active & Completed Games List -->
       <section id="lobby-games-section" class="hidden lobby-card p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between gap-2">
@@ -413,15 +469,32 @@
       <div class="flex items-center gap-1.5 flex-wrap">
         <button id="btn-undo" class="hud-btn" title="Undo last action">↩ Undo</button>
         <button id="btn-end-turn" class="end-turn-btn" title="Finish your turn">End Turn ▶</button>
-        <button id="btn-saveload" class="hud-btn" title="Save or load game code">💾</button>
         <button id="btn-rules" class="hud-btn" title="View rules">?</button>
-        <button id="btn-reset" class="hud-btn" title="Start a new local game">↺ New</button>
+        <button id="btn-reset" class="hud-btn" title="Start a new game">↺ New</button>
       </div>
     </header>
 
     <!-- Interactive Board Container -->
     <main id="board-container">
       <canvas id="game-canvas"></canvas>
+
+      <!-- Opponent's Killed Units Tray (Left Side) -->
+      <aside id="casualties-left" class="casualty-tray left-2" aria-label="Opponent killed units">
+        <div class="text-center border-b border-amber-500/25 pb-1 mb-1.5">
+          <div class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-amber-300/90 leading-tight">Enemy<br/>Killed</div>
+          <div id="casualties-left-count" class="text-[10px] font-bold text-zinc-300 mt-0.5">0</div>
+        </div>
+        <div id="casualties-left-list" class="flex flex-wrap justify-center gap-1"></div>
+      </aside>
+
+      <!-- Player's Lost Units Tray (Right Side) -->
+      <aside id="casualties-right" class="casualty-tray right-2" aria-label="Your lost units">
+        <div class="text-center border-b border-amber-500/25 pb-1 mb-1.5">
+          <div class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-rose-300/90 leading-tight">Your<br/>Losses</div>
+          <div id="casualties-right-count" class="text-[10px] font-bold text-zinc-300 mt-0.5">0</div>
+        </div>
+        <div id="casualties-right-list" class="flex flex-wrap justify-center gap-1"></div>
+      </aside>
 
       <!-- Floating Non-Blocking Pillage Widget -->
       <div id="pillage-widget" class="floating-widget hidden">
@@ -432,22 +505,23 @@
       <div id="compass-widget" class="floating-widget hidden">
         <div class="compass-ring">
           <div class="compass-center">ROTATE<br/>1 MP</div>
-          <button class="compass-dir-btn" data-dir="0" style="left:50%; top:14%;">N</button>
-          <button class="compass-dir-btn" data-dir="1" style="left:81%; top:32%;">NE</button>
-          <button class="compass-dir-btn" data-dir="2" style="left:81%; top:68%;">SE</button>
-          <button class="compass-dir-btn" data-dir="3" style="left:50%; top:86%;">S</button>
-          <button class="compass-dir-btn" data-dir="4" style="left:19%; top:68%;">SW</button>
-          <button class="compass-dir-btn" data-dir="5" style="left:19%; top:32%;">NW</button>
+          <button class="compass-dir-btn" data-slot="0" data-dir="0" style="left:50%; top:14%;">↑</button>
+          <button class="compass-dir-btn" data-slot="1" data-dir="1" style="left:81%; top:32%;">↗</button>
+          <button class="compass-dir-btn" data-slot="2" data-dir="2" style="left:81%; top:68%;">↘</button>
+          <button class="compass-dir-btn" data-slot="3" data-dir="3" style="left:50%; top:86%;">↓</button>
+          <button class="compass-dir-btn" data-slot="4" data-dir="4" style="left:19%; top:68%;">↙</button>
+          <button class="compass-dir-btn" data-slot="5" data-dir="5" style="left:19%; top:32%;">↖</button>
         </div>
       </div>
 
       <!-- Selected Unit Mini Info Bar -->
-      <div id="unit-info-bar" class="hidden absolute bottom-3 left-3 z-20 bg-[#131915]/95 border border-amber-400/40 rounded-xl px-3 py-2 text-xs shadow-xl max-w-[260px]">
+      <div id="unit-info-bar" class="hidden absolute bottom-3 left-3 z-20 bg-[#131915]/95 border border-amber-400/40 rounded-xl px-3 py-2 text-xs shadow-xl max-w-[270px]">
         <div class="flex items-center justify-between gap-2">
           <span id="unit-info-title" class="font-bold text-amber-300"></span>
           <span id="unit-info-hp" class="px-1.5 py-0.5 rounded text-[10px] font-bold"></span>
         </div>
         <div id="unit-info-desc" class="text-[11px] text-zinc-300 mt-1 leading-snug"></div>
+        <button id="btn-info-pillage" class="pillage-btn hidden mt-2 w-full justify-center">🔥 Pillage &amp; Heal (1 MP)</button>
       </div>
 
       <!-- Zoom Controls -->
@@ -470,12 +544,12 @@
         <button id="close-rules" class="hud-btn">✕</button>
       </div>
       <div class="space-y-2.5 text-xs text-zinc-200 leading-relaxed">
-        <p><strong class="text-amber-300">Turns:</strong> On your turn, you may move up to <strong>all</strong> of your units. Click <strong>End Turn</strong> (or <strong>Submit Turn</strong> in online matches) when finished.</p>
+        <p><strong class="text-amber-300">Turns:</strong> On your turn, you may move up to <strong>all</strong> of your units. Click <strong>End Turn</strong> (or <strong>Submit Turn</strong> in online matches) when finished. All moves save automatically.</p>
         <p><strong class="text-amber-300">Victory:</strong>
           <br/>• <strong>Castle Capture:</strong> Destroy all 3 gates of the enemy castle, then move any unit onto the open castle hex.
           <br/>• <strong>2-Turn Siege:</strong> Hold all 3 enemy gates (occupied adjacent hexes or destroyed gates) for 2 consecutive turns.
         </p>
-        <p><strong class="text-amber-300">Health &amp; Pillaging:</strong> Units have <strong>Healthy → Damaged → Dead</strong>. Damaged units can spend 1 MP to <strong>Pillage &amp; Heal</strong> on unpillaged green land, turning it permanently scorched gray.</p>
+        <p><strong class="text-amber-300">Health &amp; Pillaging:</strong> Units have <strong>Healthy → Damaged → Dead</strong>. Damaged units can spend 1 MP to <strong>Pillage &amp; Heal</strong> on unpillaged green land, restoring full health and turning the hex permanently <strong>brown</strong> so it cannot be pillaged again.</p>
         <p><strong class="text-amber-300">Unit Swapping (⇄):</strong> Move onto an adjacent friendly unit to swap places if both units have enough MP.</p>
         <div class="border-t border-amber-500/20 pt-2 space-y-1.5">
           <p><strong class="text-amber-200">⚔️ Pikeman (1 MP):</strong> Moves 1 hex in any direction, melee attacks adjacent enemies/gates. <strong>Anti-Cavalry:</strong> Knights attacking a Pikeman only deal 1 damage (not an instant kill) and take 1 counter-damage back!</p>
@@ -483,22 +557,6 @@
           <p><strong class="text-amber-200">🐴 Knight (2 MP, or 3 MP straight):</strong> Cannot jump over units or water. Instant-kills Archers &amp; Catapults. Deals 1 damage to Knights &amp; Pikemen (and takes 1 counter-damage back when attacking Pikemen; damaged Knight vs damaged Pikeman kills both!). Pillaging costs 1 MP.</p>
           <p><strong class="text-amber-200">🪨 Catapult (1 MP):</strong> Moves 1 hex forward only, rotates via the Hex Compass (1 MP), or bombards enemy units and aligned castle gates up to <strong>3 hexes straight ahead in its facing direction</strong> (destroys gates in 1 hit).</p>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Save / Load Modal -->
-  <div id="saveload-modal" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div class="flex items-center justify-between border-b border-amber-500/30 pb-3 mb-3">
-        <h2 class="font-display text-lg font-bold text-amber-300">Save / Load Game</h2>
-        <button id="close-saveload" class="hud-btn">✕</button>
-      </div>
-      <p class="text-xs text-zinc-300 mb-2">Copy your current game code to save or transfer it, or paste a saved code below to resume.</p>
-      <textarea id="saveload-textarea" rows="5" class="w-full bg-[#101512] border border-amber-500/40 rounded-xl p-2.5 text-[11px] font-mono text-amber-100 focus:outline-none focus:border-amber-300"></textarea>
-      <div class="flex flex-wrap gap-2 mt-3">
-        <button id="btn-copy-code" class="hud-btn flex-1 justify-center">📋 Copy Current Code</button>
-        <button id="btn-load-code" class="end-turn-btn flex-1">▶ Load Game Code</button>
       </div>
     </div>
   </div>
@@ -528,27 +586,37 @@
         <button id="close-ai-setup" class="hud-btn">✕</button>
       </div>
 
-      <div class="space-y-2">
-        <label class="block text-xs font-semibold text-amber-200">AI Difficulty</label>
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" class="ai-diff-btn hud-btn justify-center py-2" data-diff="easy">Easy</button>
-          <button type="button" class="ai-diff-btn end-turn-btn justify-center py-2" data-diff="medium">Medium</button>
-          <button type="button" class="ai-diff-btn hud-btn justify-center py-2" data-diff="hard">Hard</button>
-        </div>
-        <p id="ai-diff-desc" class="text-[11px] text-zinc-400">Balanced tactical AI that uses bridges, heals damaged troops, and sieges gates.</p>
-      </div>
-
-      <div class="space-y-2">
-        <label class="block text-xs font-semibold text-amber-200">Your Army</label>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" class="ai-side-btn end-turn-btn justify-center py-2" data-side="black">♜ Black (Move 1st)</button>
-          <button type="button" class="ai-side-btn hud-btn justify-center py-2" data-side="red">♜ Red (Move 2nd)</button>
+      <div id="ai-existing-notice" class="hidden p-3 rounded-xl bg-amber-950/50 border border-amber-400/50 space-y-2">
+        <p id="ai-existing-text" class="text-xs text-amber-100 leading-snug"></p>
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-modal-ai-resume" class="end-turn-btn px-3.5 py-1.5 text-xs">▶ Resume Active Match</button>
+          <button id="btn-modal-ai-forfeit" class="hud-btn px-3 py-1.5 text-xs text-rose-300 border-rose-500/40">Abandon &amp; Start New</button>
         </div>
       </div>
 
-      <div class="flex justify-end gap-2 pt-2 border-t border-amber-500/20">
-        <button id="btn-cancel-ai-setup" class="hud-btn px-4 py-2">Cancel</button>
-        <button id="btn-start-ai-match" class="end-turn-btn px-5 py-2">Start Match ▶</button>
+      <div id="ai-new-config-wrap" class="space-y-4">
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-amber-200">AI Difficulty</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" class="ai-diff-btn hud-btn justify-center py-2" data-diff="easy">Easy</button>
+            <button type="button" class="ai-diff-btn end-turn-btn justify-center py-2" data-diff="medium">Medium</button>
+            <button type="button" class="ai-diff-btn hud-btn justify-center py-2" data-diff="hard">Hard</button>
+          </div>
+          <p id="ai-diff-desc" class="text-[11px] text-zinc-400">Balanced tactical AI that uses bridges, heals damaged troops, and sieges gates.</p>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-amber-200">Your Army</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" class="ai-side-btn end-turn-btn justify-center py-2" data-side="black">♜ Black (Move 1st)</button>
+            <button type="button" class="ai-side-btn hud-btn justify-center py-2" data-side="red">♜ Red (Move 2nd)</button>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-amber-500/20">
+          <button id="btn-cancel-ai-setup" class="hud-btn px-4 py-2">Cancel</button>
+          <button id="btn-start-ai-match" class="end-turn-btn px-5 py-2">Start Match ▶</button>
+        </div>
       </div>
     </div>
   </div>
@@ -707,6 +775,47 @@
       return null;
     }
 
+    // Constant board center for 180-degree player-bottom orientation flip
+    const BOARD_BOUNDS = (() => {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const p = hexToWorld(c, r);
+          minX = Math.min(minX, p.x - HEX_SIZE);
+          maxX = Math.max(maxX, p.x + HEX_SIZE);
+          minY = Math.min(minY, p.y - HEX_SIZE);
+          maxY = Math.max(maxY, p.y + HEX_SIZE);
+        }
+      }
+      return { minX, maxX, minY, maxY, w: maxX - minX, h: maxY - minY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
+    })();
+
+    function getPlayerPerspectiveTeam() {
+      if (gameMode === 'ai') return myAISide;
+      if (gameMode === 'online') return myOnlineSide || 'black';
+      return state ? state.turn : 'black';
+    }
+
+    // Black starts at rows 0-1 (top in raw world coords), so flip 180 deg when viewing as Black
+    function isBoardFlipped() {
+      return getPlayerPerspectiveTeam() === 'black';
+    }
+
+    function hexToView(c, r) {
+      const p = hexToWorld(c, r);
+      if (!isBoardFlipped()) return p;
+      return { x: BOARD_BOUNDS.cx * 2 - p.x, y: BOARD_BOUNDS.cy * 2 - p.y };
+    }
+
+    function viewToHex(wx, wy) {
+      if (!isBoardFlipped()) return worldToHex(wx, wy);
+      return worldToHex(BOARD_BOUNDS.cx * 2 - wx, BOARD_BOUNDS.cy * 2 - wy);
+    }
+
+    function getVisualAngle(dir) {
+      return isBoardFlipped() ? DIR_ANGLES[dir] + Math.PI : DIR_ANGLES[dir];
+    }
+
     // =========================================================================
     // 3. GAME STATE & INITIALIZATION
     // =========================================================================
@@ -774,7 +883,9 @@
             siegeTurns: 0
           }
         },
-        units
+        units,
+        currentTurnEvents: [],
+        lastTurnEvents: []
       };
     }
 
@@ -938,11 +1049,207 @@
         return { moves, attacks, swaps, gateAttacks, castleCapture };
       }
 
-      // --- PIKEMAN, ARCHER, KNIGHT ---
-      const bonusOnly = isBonusStraightStep(u);
-      const allowedDirs = bonusOnly ? [u.straightDir] : [0, 1, 2, 3, 4, 5];
+      // --- KNIGHT (full 2-hex reach + 3-hex straight-line reach) ---
+      if (u.type === 'knight') {
+        const bonusOnly = isBonusStraightStep(u);
+        const allowedDirs1 = bonusOnly ? [u.straightDir] : [0, 1, 2, 3, 4, 5];
+        const step1Empty = [];
 
-      for (const dir of allowedDirs) {
+        // Step 1 (1 MP, or bonus 3rd step if bonusOnly)
+        for (const dir1 of allowedDirs1) {
+          const n1 = getNeighbor(u.c, u.r, dir1);
+          if (!n1 || isWater(n1.c, n1.r)) continue;
+          const k1 = keyOf(n1.c, n1.r);
+          const cas1 = getCastleAt(n1.c, n1.r);
+          const occ1 = getUnitAt(n1.c, n1.r);
+
+          if (cas1) {
+            if (cas1.team === enemyTeam) {
+              if (enemyCastleOpen) {
+                castleCapture = { c: n1.c, r: n1.r, approachPath: [] };
+              } else {
+                const gateDirFromCastle = (dir1 + 3) % 6;
+                const gateIdx = enemyCastle.gateDirs.indexOf(gateDirFromCastle);
+                if (gateIdx !== -1 && enemyCastle.gates[gateIdx] > 0) {
+                  gateAttacks.set(k1, { team: enemyTeam, gateIdx, ranged: false, catapult: false, approachPath: [], attackDir: dir1 });
+                }
+              }
+            }
+            continue;
+          }
+
+          if (!occ1) {
+            moves.set(k1, { c: n1.c, r: n1.r, dir: dir1, path: [{ c: n1.c, r: n1.r, dir: dir1 }], straight3: bonusOnly });
+            step1Empty.push({ c: n1.c, r: n1.r, dir1 });
+          } else if (occ1.team === u.team) {
+            if (getRemainingMP(occ1) >= 1) {
+              swaps.set(k1, { c: n1.c, r: n1.r, partnerId: occ1.id, dir: dir1 });
+            }
+          } else if (occ1.team === enemyTeam) {
+            attacks.set(k1, { c: n1.c, r: n1.r, targetId: occ1.id, ranged: false, dir: dir1, approachPath: [] });
+          }
+        }
+
+        // Multi-step reach for fresh Knight (2 MP + optional 3rd straight step)
+        if (!bonusOnly && u.mp >= 2) {
+          // Step 2 (any unobstructed 2-hex destination)
+          for (const s1 of step1Empty) {
+            const approach1 = [{ c: s1.c, r: s1.r, dir: s1.dir1 }];
+            for (let dir2 = 0; dir2 < 6; dir2++) {
+              const n2 = getNeighbor(s1.c, s1.r, dir2);
+              if (!n2 || isWater(n2.c, n2.r)) continue;
+              if (n2.c === u.c && n2.r === u.r) continue;
+              const k2 = keyOf(n2.c, n2.r);
+              const cas2 = getCastleAt(n2.c, n2.r);
+              const occ2 = getUnitAt(n2.c, n2.r);
+              const isStraight2 = (dir2 === s1.dir1);
+
+              if (cas2) {
+                if (cas2.team === enemyTeam) {
+                  if (enemyCastleOpen && !castleCapture) {
+                    castleCapture = { c: n2.c, r: n2.r, approachPath: approach1 };
+                  } else if (!enemyCastleOpen && !gateAttacks.has(k2)) {
+                    const gateDirFromCastle = (dir2 + 3) % 6;
+                    const gateIdx = enemyCastle.gateDirs.indexOf(gateDirFromCastle);
+                    if (gateIdx !== -1 && enemyCastle.gates[gateIdx] > 0) {
+                      gateAttacks.set(k2, { team: enemyTeam, gateIdx, ranged: false, catapult: false, approachPath: approach1, attackDir: dir2 });
+                    }
+                  }
+                }
+                continue;
+              }
+
+              if (!occ2) {
+                const existing = moves.get(k2);
+                const candidate = {
+                  c: n2.c,
+                  r: n2.r,
+                  dir: dir2,
+                  path: [...approach1, { c: n2.c, r: n2.r, dir: dir2 }],
+                  straight3: false
+                };
+                if (!existing) {
+                  moves.set(k2, candidate);
+                } else if (existing.path.length === 2 && isStraight2 && existing.path[0].dir !== existing.path[1].dir) {
+                  // Prefer straight 2-step path so the bonus 3rd step stays unlocked
+                  moves.set(k2, candidate);
+                }
+              } else if (occ2.team === enemyTeam && !attacks.has(k2)) {
+                attacks.set(k2, {
+                  c: n2.c,
+                  r: n2.r,
+                  targetId: occ2.id,
+                  ranged: false,
+                  dir: dir2,
+                  approachPath: approach1
+                });
+              }
+            }
+          }
+
+          // Step 3 (straight-line bonus charge — 3 unobstructed hexes in one direction)
+          if (!u.pillagedThisTurn) {
+            for (let dir = 0; dir < 6; dir++) {
+              const s1 = getNeighbor(u.c, u.r, dir);
+              if (!s1 || isWater(s1.c, s1.r) || getCastleAt(s1.c, s1.r) || getUnitAt(s1.c, s1.r)) continue;
+              const s2 = getNeighbor(s1.c, s1.r, dir);
+              if (!s2 || isWater(s2.c, s2.r) || getCastleAt(s2.c, s2.r) || getUnitAt(s2.c, s2.r)) continue;
+              const s3 = getNeighbor(s2.c, s2.r, dir);
+              if (!s3 || isWater(s3.c, s3.r)) continue;
+
+              const k3 = keyOf(s3.c, s3.r);
+              const cas3 = getCastleAt(s3.c, s3.r);
+              const occ3 = getUnitAt(s3.c, s3.r);
+              const approach2 = [{ c: s1.c, r: s1.r, dir }, { c: s2.c, r: s2.r, dir }];
+
+              if (cas3) {
+                if (cas3.team === enemyTeam) {
+                  if (enemyCastleOpen && !castleCapture) {
+                    castleCapture = { c: s3.c, r: s3.r, approachPath: approach2 };
+                  } else if (!enemyCastleOpen && !gateAttacks.has(k3)) {
+                    const gateDirFromCastle = (dir + 3) % 6;
+                    const gateIdx = enemyCastle.gateDirs.indexOf(gateDirFromCastle);
+                    if (gateIdx !== -1 && enemyCastle.gates[gateIdx] > 0) {
+                      gateAttacks.set(k3, { team: enemyTeam, gateIdx, ranged: false, catapult: false, approachPath: approach2, attackDir: dir });
+                    }
+                  }
+                }
+                continue;
+              }
+
+              if (!occ3 && !moves.has(k3)) {
+                moves.set(k3, {
+                  c: s3.c,
+                  r: s3.r,
+                  dir,
+                  path: [...approach2, { c: s3.c, r: s3.r, dir }],
+                  straight3: true
+                });
+              } else if (occ3 && occ3.team === enemyTeam && !attacks.has(k3)) {
+                attacks.set(k3, {
+                  c: s3.c,
+                  r: s3.r,
+                  targetId: occ3.id,
+                  ranged: false,
+                  dir,
+                  approachPath: approach2,
+                  straight3: true
+                });
+              }
+            }
+          }
+        } else if (!bonusOnly && u.mp === 1 && !u.pillagedThisTurn && u.isStraight && u.stepsTaken === 1 && u.straightDir !== null) {
+          // Knight took 1 straight step already: can also go 2 more steps straight (2nd MP + bonus 3rd step)
+          const dir = u.straightDir;
+          const s1 = getNeighbor(u.c, u.r, dir);
+          if (s1 && !isWater(s1.c, s1.r) && !getCastleAt(s1.c, s1.r) && !getUnitAt(s1.c, s1.r)) {
+            const s2 = getNeighbor(s1.c, s1.r, dir);
+            if (s2 && !isWater(s2.c, s2.r)) {
+              const k2 = keyOf(s2.c, s2.r);
+              const cas2 = getCastleAt(s2.c, s2.r);
+              const occ2 = getUnitAt(s2.c, s2.r);
+              const approach1 = [{ c: s1.c, r: s1.r, dir }];
+
+              if (cas2) {
+                if (cas2.team === enemyTeam) {
+                  if (enemyCastleOpen && !castleCapture) {
+                    castleCapture = { c: s2.c, r: s2.r, approachPath: approach1 };
+                  } else if (!enemyCastleOpen && !gateAttacks.has(k2)) {
+                    const gateDirFromCastle = (dir + 3) % 6;
+                    const gateIdx = enemyCastle.gateDirs.indexOf(gateDirFromCastle);
+                    if (gateIdx !== -1 && enemyCastle.gates[gateIdx] > 0) {
+                      gateAttacks.set(k2, { team: enemyTeam, gateIdx, ranged: false, catapult: false, approachPath: approach1, attackDir: dir });
+                    }
+                  }
+                }
+              } else if (!occ2 && !moves.has(k2)) {
+                moves.set(k2, {
+                  c: s2.c,
+                  r: s2.r,
+                  dir,
+                  path: [...approach1, { c: s2.c, r: s2.r, dir }],
+                  straight3: true
+                });
+              } else if (occ2 && occ2.team === enemyTeam && !attacks.has(k2)) {
+                attacks.set(k2, {
+                  c: s2.c,
+                  r: s2.r,
+                  targetId: occ2.id,
+                  ranged: false,
+                  dir,
+                  approachPath: approach1,
+                  straight3: true
+                });
+              }
+            }
+          }
+        }
+
+        return { moves, attacks, swaps, gateAttacks, castleCapture };
+      }
+
+      // --- PIKEMAN & ARCHER ---
+      for (let dir = 0; dir < 6; dir++) {
         const n = getNeighbor(u.c, u.r, dir);
         if (!n) continue;
         if (isWater(n.c, n.r)) continue;
@@ -953,13 +1260,13 @@
         if (cas) {
           if (cas.team === enemyTeam) {
             if (enemyCastleOpen) {
-              castleCapture = { c: n.c, r: n.r };
+              castleCapture = { c: n.c, r: n.r, approachPath: [] };
             } else if (u.type !== 'archer') {
               // Check if our current hex is adjacent to an intact gate
               const gateDirFromCastle = (dir + 3) % 6;
               const gateIdx = enemyCastle.gateDirs.indexOf(gateDirFromCastle);
               if (gateIdx !== -1 && enemyCastle.gates[gateIdx] > 0) {
-                gateAttacks.set(keyOf(n.c, n.r), { team: enemyTeam, gateIdx, ranged: false, catapult: false });
+                gateAttacks.set(keyOf(n.c, n.r), { team: enemyTeam, gateIdx, ranged: false, catapult: false, approachPath: [] });
               }
             }
           }
@@ -967,13 +1274,13 @@
         }
 
         if (!occ) {
-          moves.set(keyOf(n.c, n.r), { c: n.c, r: n.r, dir });
+          moves.set(keyOf(n.c, n.r), { c: n.c, r: n.r, dir, path: [{ c: n.c, r: n.r, dir }] });
         } else if (occ.team === u.team) {
           if (getRemainingMP(occ) >= 1) {
             swaps.set(keyOf(n.c, n.r), { c: n.c, r: n.r, partnerId: occ.id, dir });
           }
         } else if (occ.team === enemyTeam && u.type !== 'archer') {
-          attacks.set(keyOf(n.c, n.r), { c: n.c, r: n.r, targetId: occ.id, ranged: false, dir });
+          attacks.set(keyOf(n.c, n.r), { c: n.c, r: n.r, targetId: occ.id, ranged: false, dir, approachPath: [] });
         }
       }
 
@@ -983,7 +1290,7 @@
           if (target.team === enemyTeam) {
             const d = hexDistance(u.c, u.r, target.c, target.r);
             if (d >= 1 && d <= 2) {
-              attacks.set(keyOf(target.c, target.r), { c: target.c, r: target.r, targetId: target.id, ranged: true, dir: null });
+              attacks.set(keyOf(target.c, target.r), { c: target.c, r: target.r, targetId: target.id, ranged: true, dir: null, approachPath: [] });
             }
           }
         }
@@ -1003,7 +1310,7 @@
             }
           }
           if (bestIdx !== -1) {
-            gateAttacks.set(keyOf(enemyCastle.c, enemyCastle.r), { team: enemyTeam, gateIdx: bestIdx, ranged: true, catapult: false });
+            gateAttacks.set(keyOf(enemyCastle.c, enemyCastle.r), { team: enemyTeam, gateIdx: bestIdx, ranged: true, catapult: false, approachPath: [] });
           }
         }
       }
@@ -1030,8 +1337,129 @@
     }
 
     // =========================================================================
-    // 5. ACTION EXECUTION & VICTORY CHECKS
+    // 5. ACTION EXECUTION, AUTO-SAVE & VICTORY CHECKS
     // =========================================================================
+    const AI_SAVE_KEY = 'hex_siege_ai_match_v1';
+
+    function saveAIGameState() {
+      if (gameMode !== 'ai' || !state) return;
+      try {
+        localStorage.setItem(AI_SAVE_KEY, JSON.stringify({
+          myAISide,
+          aiDifficulty,
+          state,
+          updatedAt: Date.now()
+        }));
+      } catch (e) {
+        console.error('AI auto-save failed:', e);
+      }
+    }
+
+    function loadSavedAIGame() {
+      try {
+        const raw = localStorage.getItem(AI_SAVE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.state || !parsed.state.units || !parsed.state.castles) return null;
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    function clearSavedAIGame() {
+      try {
+        localStorage.removeItem(AI_SAVE_KEY);
+      } catch {}
+    }
+
+    function autoPersistCurrentGame() {
+      if (gameMode === 'ai') {
+        saveAIGameState();
+      } else if (gameMode === 'online' && activeOnlineGameId) {
+        saveOnlineTurn(true);
+      }
+    }
+
+    function applyApproachSteps(u, approachPath) {
+      if (!approachPath || approachPath.length === 0) return;
+      for (const step of approachPath) {
+        u.c = step.c;
+        u.r = step.r;
+        if (step.dir !== null && step.dir !== undefined) u.facing = step.dir;
+        consumeStepMP(u, step.dir);
+      }
+    }
+
+    function ensureTurnEventArrays() {
+      if (!state) return;
+      if (!Array.isArray(state.currentTurnEvents)) state.currentTurnEvents = [];
+      if (!Array.isArray(state.lastTurnEvents)) state.lastTurnEvents = [];
+    }
+
+    function recordUnitMoveEvent(unit, waypoints, extra = {}) {
+      ensureTurnEventArrays();
+      if (!unit || !waypoints || waypoints.length === 0) return;
+
+      // Deduplicate consecutive identical hexes
+      const cleanPath = [];
+      for (const pt of waypoints) {
+        if (!pt) continue;
+        const prev = cleanPath[cleanPath.length - 1];
+        if (!prev || prev.c !== pt.c || prev.r !== pt.r) {
+          cleanPath.push({ c: pt.c, r: pt.r });
+        }
+      }
+      if (cleanPath.length === 0) return;
+
+      const existing = state.currentTurnEvents.find(
+        ev => ev.kind === 'move' && ev.unitId === unit.id && ev.team === unit.team
+      );
+
+      if (existing) {
+        for (const pt of cleanPath) {
+          const prev = existing.path[existing.path.length - 1];
+          if (!prev || prev.c !== pt.c || prev.r !== pt.r) {
+            existing.path.push({ c: pt.c, r: pt.r });
+          }
+        }
+        existing.to = existing.path[existing.path.length - 1];
+        if (extra.killed) existing.killed = true;
+        if (extra.killHex) existing.killHex = { c: extra.killHex.c, r: extra.killHex.r };
+        if (extra.strikeTo) existing.strikeTo = { c: extra.strikeTo.c, r: extra.strikeTo.r };
+        if (extra.isGate) existing.isGate = true;
+        if (extra.attackerDied) existing.attackerDied = true;
+      } else {
+        state.currentTurnEvents.push({
+          kind: 'move',
+          team: unit.team,
+          unitId: unit.id,
+          path: cleanPath,
+          from: cleanPath[0],
+          to: cleanPath[cleanPath.length - 1],
+          killed: !!extra.killed,
+          killHex: extra.killHex ? { c: extra.killHex.c, r: extra.killHex.r } : null,
+          strikeTo: extra.strikeTo ? { c: extra.strikeTo.c, r: extra.strikeTo.r } : null,
+          isGate: !!extra.isGate,
+          attackerDied: !!extra.attackerDied
+        });
+      }
+    }
+
+    function recordRangedEvent(attacker, targetC, targetR, extra = {}) {
+      ensureTurnEventArrays();
+      if (!attacker) return;
+      state.currentTurnEvents.push({
+        kind: 'ranged',
+        team: attacker.team,
+        unitId: attacker.id,
+        from: { c: attacker.c, r: attacker.r },
+        to: { c: targetC, r: targetR },
+        killed: !!extra.killed,
+        isGate: !!extra.isGate
+      });
+    }
+
     function checkPostActionState(fromAI = false) {
       // Reset siege counter if a castle is no longer under siege
       for (const team of ['black', 'red']) {
@@ -1049,12 +1477,11 @@
         declareWinner('black', 'Red has no units remaining!');
       }
 
-      // Check if selected unit still exists & has actions
-      const sel = getUnitById(selectedUnitId);
-      if (!sel || getRemainingMP(sel) <= 0) {
-        selectedUnitId = null;
-      }
+      // Always deselect after an action so partial Knight moves don't accidentally swap
+      // when clicking another friendly unit. Players can click the Knight again to move further.
+      selectedUnitId = null;
 
+      autoPersistCurrentGame();
       updateHighlights();
       updateHUD();
       render();
@@ -1078,15 +1505,24 @@
       }
     }
 
-    function executeMove(u, destC, destR, dir, fromAI = false) {
+    function executeMove(u, destC, destR, dir, fromAI = false, path = null) {
       if (!fromAI) {
         aiTrail = null;
         pushUndo();
       }
-      u.c = destC;
-      u.r = destR;
-      if (dir !== null && dir !== undefined) u.facing = dir;
-      consumeStepMP(u, dir);
+      const startPt = { c: u.c, r: u.r };
+      const waypoints = [startPt];
+      if (path && path.length > 0) {
+        applyApproachSteps(u, path);
+        for (const step of path) waypoints.push({ c: step.c, r: step.r });
+      } else {
+        u.c = destC;
+        u.r = destR;
+        if (dir !== null && dir !== undefined) u.facing = dir;
+        consumeStepMP(u, dir);
+        waypoints.push({ c: destC, r: destR });
+      }
+      recordUnitMoveEvent(u, waypoints);
       checkPostActionState(fromAI);
     }
 
@@ -1096,28 +1532,38 @@
         pushUndo();
       }
       const uc = u.c, ur = u.r;
-      u.c = partner.c;
-      u.r = partner.r;
+      const pc = partner.c, pr = partner.r;
+      u.c = pc;
+      u.r = pr;
       partner.c = uc;
       partner.r = ur;
       consumeStepMP(u, dir);
       const revDir = (dir + 3) % 6;
       consumeStepMP(partner, revDir);
+      recordUnitMoveEvent(u, [{ c: uc, r: ur }, { c: pc, r: pr }]);
+      recordUnitMoveEvent(partner, [{ c: pc, r: pr }, { c: uc, r: ur }]);
       showToast(`${fromAI ? 'AI swapped' : 'Swapped'} ${u.type} & ${partner.type}`);
       checkPostActionState(fromAI);
     }
 
-    function executeAttack(attacker, target, ranged, dir, fromAI = false) {
+    function executeAttack(attacker, target, ranged, dir, fromAI = false, approachPath = null) {
       if (!fromAI) {
         aiTrail = null;
         pushUndo();
+      }
+      const startPt = { c: attacker.c, r: attacker.r };
+      const waypoints = [startPt];
+      if (!ranged && approachPath && approachPath.length > 0) {
+        applyApproachSteps(attacker, approachPath);
+        for (const step of approachPath) waypoints.push({ c: step.c, r: step.r });
       }
       const tc = target.c;
       const tr = target.r;
 
       if (ranged) {
         target.hp -= 1;
-        if (target.hp <= 0) {
+        const targetDied = target.hp <= 0;
+        if (targetDied) {
           state.units = state.units.filter(x => x.id !== target.id);
           showToast(`${capitalize(attacker.type)} destroyed enemy ${target.type}!`);
         } else {
@@ -1125,14 +1571,19 @@
         }
         attacker.mp = 0;
         attacker.movedThisTurn = true;
+        recordRangedEvent(attacker, tc, tr, { killed: targetDied });
       } else {
         // Melee combat
+        let targetDied = false;
+        let attackerDied = false;
+        let movedIntoTarget = false;
+
         if (attacker.type === 'knight' && target.type === 'pikeman') {
           // Knight vs Pikeman: 1 damage to pikeman + 1 counter-damage to knight
           target.hp -= 1;
           attacker.hp -= 1;
-          const targetDied = target.hp <= 0;
-          const attackerDied = attacker.hp <= 0;
+          targetDied = target.hp <= 0;
+          attackerDied = attacker.hp <= 0;
 
           if (targetDied) {
             state.units = state.units.filter(x => x.id !== target.id);
@@ -1146,6 +1597,7 @@
           } else if (targetDied && !attackerDied) {
             attacker.c = tc;
             attacker.r = tr;
+            movedIntoTarget = true;
             consumeStepMP(attacker, dir);
             showToast('Knight slew Pikeman but took counter-damage!');
           } else if (!targetDied && attackerDied) {
@@ -1156,6 +1608,8 @@
           }
         } else if (attacker.type === 'knight' && (target.type === 'archer' || target.type === 'catapult')) {
           // Knight instant-kills Archers and Catapults
+          targetDied = true;
+          movedIntoTarget = true;
           state.units = state.units.filter(x => x.id !== target.id);
           attacker.c = tc;
           attacker.r = tr;
@@ -1165,6 +1619,8 @@
           // Standard melee (Pikeman vs anything, Knight vs Knight)
           target.hp -= 1;
           if (target.hp <= 0) {
+            targetDied = true;
+            movedIntoTarget = true;
             state.units = state.units.filter(x => x.id !== target.id);
             attacker.c = tc;
             attacker.r = tr;
@@ -1174,6 +1630,14 @@
           }
           consumeStepMP(attacker, dir);
         }
+
+        if (movedIntoTarget) waypoints.push({ c: tc, r: tr });
+        recordUnitMoveEvent(attacker, waypoints, {
+          killed: targetDied,
+          attackerDied,
+          killHex: targetDied ? { c: tc, r: tr } : null,
+          strikeTo: !movedIntoTarget ? { c: tc, r: tr } : null
+        });
       }
 
       checkPostActionState(fromAI);
@@ -1183,6 +1647,12 @@
       if (!fromAI) {
         aiTrail = null;
         pushUndo();
+      }
+      const startPt = { c: attacker.c, r: attacker.r };
+      const waypoints = [startPt];
+      if (!info.ranged && info.approachPath && info.approachPath.length > 0) {
+        applyApproachSteps(attacker, info.approachPath);
+        for (const step of info.approachPath) waypoints.push({ c: step.c, r: step.r });
       }
       const castle = state.castles[enemyTeam];
       if (info.catapult) {
@@ -1197,9 +1667,11 @@
         }
       }
 
+      const gateDestroyed = castle.gates[gateIdx] === 0;
       if (info.ranged) {
         attacker.mp = 0;
         attacker.movedThisTurn = true;
+        recordRangedEvent(attacker, castle.c, castle.r, { killed: gateDestroyed, isGate: true });
       } else {
         // Melee attack on gate uses 1 MP
         if (attacker.type === 'knight') {
@@ -1211,6 +1683,11 @@
           attacker.mp = 0;
           attacker.movedThisTurn = true;
         }
+        recordUnitMoveEvent(attacker, waypoints, {
+          strikeTo: { c: castle.c, r: castle.r },
+          isGate: true,
+          killed: gateDestroyed
+        });
       }
 
       if (isCastleOpen(castle)) {
@@ -1220,15 +1697,23 @@
       checkPostActionState(fromAI);
     }
 
-    function executeCastleCapture(u, destC, destR, fromAI = false) {
+    function executeCastleCapture(u, destC, destR, fromAI = false, approachPath = null) {
       if (!fromAI) {
         aiTrail = null;
         pushUndo();
       }
+      const waypoints = [{ c: u.c, r: u.r }];
+      if (approachPath && approachPath.length > 0) {
+        applyApproachSteps(u, approachPath);
+        for (const step of approachPath) waypoints.push({ c: step.c, r: step.r });
+      }
       u.c = destC;
       u.r = destR;
       u.mp = 0;
+      waypoints.push({ c: destC, r: destR });
+      recordUnitMoveEvent(u, waypoints, { killed: true, killHex: { c: destC, r: destR } });
       declareWinner(u.team, `${capitalize(u.team)} stormed the enemy castle!`);
+      autoPersistCurrentGame();
       updateHighlights();
       updateHUD();
       render();
@@ -1253,7 +1738,7 @@
       } else {
         u.mp = 0;
       }
-      showToast(`${capitalize(u.type)} pillaged the land and healed!`);
+      showToast(`${capitalize(u.type)} pillaged the land and healed to full strength!`);
       checkPostActionState(fromAI);
     }
 
@@ -1291,6 +1776,10 @@
         state.castles[nextTeam].siegeTurns = 0;
       }
 
+      ensureTurnEventArrays();
+      state.lastTurnEvents = state.currentTurnEvents;
+      state.currentTurnEvents = [];
+
       if (!state.winner) {
         state.turn = nextTeam;
         if (nextTeam === 'black') state.turnNumber += 1;
@@ -1300,9 +1789,10 @@
       selectedUnitId = null;
       if (gameMode === 'online') {
         undoStack = [];
-        await saveOnlineTurn();
+        await saveOnlineTurn(false);
       } else if (gameMode === 'ai') {
         undoStack = [];
+        saveAIGameState();
       }
 
       updateHighlights();
@@ -1327,6 +1817,7 @@
       document.getElementById('btn-victory-undo').classList.toggle('hidden', gameMode === 'online' || undoStack.length === 0);
       document.getElementById('btn-victory-new').classList.toggle('hidden', gameMode === 'online');
       document.getElementById('victory-modal').classList.remove('hidden');
+      if (gameMode === 'ai') saveAIGameState();
     }
 
     function undoLastAction() {
@@ -1334,6 +1825,7 @@
       state = undoStack.pop();
       selectedUnitId = null;
       document.getElementById('victory-modal').classList.add('hidden');
+      autoPersistCurrentGame();
       updateHighlights();
       updateHUD();
       render();
@@ -1356,24 +1848,15 @@
     let canvasH = 600;
 
     function getBoardBounds() {
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          const p = hexToWorld(c, r);
-          minX = Math.min(minX, p.x - HEX_SIZE);
-          maxX = Math.max(maxX, p.x + HEX_SIZE);
-          minY = Math.min(minY, p.y - HEX_SIZE);
-          maxY = Math.max(maxY, p.y + HEX_SIZE);
-        }
-      }
-      return { minX, maxX, minY, maxY, w: maxX - minX, h: maxY - minY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
+      return BOARD_BOUNDS;
     }
 
     function fitBoardToView() {
       const b = getBoardBounds();
-      const pad = 24;
-      const zx = (canvasW - pad * 2) / b.w;
-      const zy = (canvasH - pad * 2) / b.h;
+      const padX = canvasW >= 640 ? 96 : 66;
+      const padY = 20;
+      const zx = (canvasW - padX * 2) / b.w;
+      const zy = (canvasH - padY * 2) / b.h;
       cam.zoom = Math.max(cam.minZoom, Math.min(1.4, Math.min(zx, zy)));
       cam.x = b.cx;
       cam.y = b.cy;
@@ -1437,7 +1920,7 @@
       // 1. Draw Hex Tiles
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
-          const p = hexToWorld(c, r);
+          const p = hexToView(c, r);
           const water = isWater(c, r);
           const bridge = isBridge(c, r);
           const pillaged = isPillaged(c, r);
@@ -1447,9 +1930,9 @@
           if (water) {
             ctx.fillStyle = '#1e5b88';
           } else if (bridge) {
-            ctx.fillStyle = '#7c5333';
+            ctx.fillStyle = '#8b613c';
           } else if (pillaged) {
-            ctx.fillStyle = '#7d7267';
+            ctx.fillStyle = '#6b492b';
           } else {
             ctx.fillStyle = '#4e7f48';
           }
@@ -1479,10 +1962,11 @@
                 ctx.stroke();
               }
             } else if (pillaged) {
-              ctx.fillStyle = 'rgba(30, 24, 20, 0.25)';
+              ctx.fillStyle = 'rgba(42, 24, 10, 0.35)';
               ctx.beginPath();
-              ctx.arc(p.x - 10, p.y + 6, 7, 0, Math.PI * 2);
-              ctx.arc(p.x + 12, p.y - 8, 5, 0, Math.PI * 2);
+              ctx.arc(p.x - 10, p.y + 6, 8, 0, Math.PI * 2);
+              ctx.arc(p.x + 12, p.y - 8, 6, 0, Math.PI * 2);
+              ctx.arc(p.x + 2, p.y + 11, 5, 0, Math.PI * 2);
               ctx.fill();
             } else {
               ctx.strokeStyle = 'rgba(22, 56, 20, 0.24)';
@@ -1505,15 +1989,25 @@
               ctx.lineTo(p.x + 18, p.y + by);
               ctx.stroke();
             }
+          } else if (pillaged) {
+            // Subtle scorched brown earth marks visible even when zoomed out
+            ctx.fillStyle = 'rgba(42, 24, 10, 0.32)';
+            ctx.beginPath();
+            ctx.arc(p.x - 8, p.y + 5, 5, 0, Math.PI * 2);
+            ctx.arc(p.x + 9, p.y - 6, 4, 0, Math.PI * 2);
+            ctx.fill();
           }
 
           // Bold hex grid outline
           traceHex(p.x, p.y, HEX_SIZE - 0.5);
-          ctx.strokeStyle = water ? '#153e5e' : '#263a24';
+          ctx.strokeStyle = water ? '#153e5e' : (pillaged ? '#4a311a' : '#263a24');
           ctx.lineWidth = 2.2;
           ctx.stroke();
         }
       }
+
+      // 1B. Draw persistent Opponent Last-Turn Move Trails & Kill Burst Emblems (underneath units & highlights)
+      drawLastTurnOverlay();
 
       // 2. Draw Action Highlights
       const sel = getUnitById(selectedUnitId);
@@ -1521,14 +2015,14 @@
         // Catapult firing corridor preview
         if (sel.type === 'catapult' && getRemainingMP(sel) > 0) {
           let cc = sel.c, cr = sel.r;
-          const p0 = hexToWorld(cc, cr);
+          const p0 = hexToView(cc, cr);
           let endP = p0;
           for (let d = 1; d <= 3; d++) {
             const nxt = getNeighbor(cc, cr, sel.facing);
             if (!nxt) break;
             cc = nxt.c;
             cr = nxt.r;
-            endP = hexToWorld(cc, cr);
+            endP = hexToView(cc, cr);
           }
           if (endP !== p0) {
             ctx.save();
@@ -1543,20 +2037,20 @@
           }
         }
 
-        // Move tiles (soft emerald)
+        // Move tiles (soft emerald; bright lime-gold rim for Knight 3-hex straight charge)
         for (const m of activeHighlights.moves.values()) {
-          const p = hexToWorld(m.c, m.r);
+          const p = hexToView(m.c, m.r);
           traceHex(p.x, p.y, HEX_SIZE - 3);
-          ctx.fillStyle = 'rgba(52, 211, 153, 0.34)';
+          ctx.fillStyle = m.straight3 ? 'rgba(132, 204, 22, 0.34)' : 'rgba(52, 211, 153, 0.34)';
           ctx.fill();
-          ctx.strokeStyle = '#34d399';
-          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = m.straight3 ? '#bef264' : '#34d399';
+          ctx.lineWidth = m.straight3 ? 2.8 : 2.5;
           ctx.stroke();
         }
 
         // Swap tiles (cyan)
         for (const sw of activeHighlights.swaps.values()) {
-          const p = hexToWorld(sw.c, sw.r);
+          const p = hexToView(sw.c, sw.r);
           traceHex(p.x, p.y, HEX_SIZE - 3);
           ctx.fillStyle = 'rgba(34, 211, 238, 0.32)';
           ctx.fill();
@@ -1567,7 +2061,7 @@
 
         // Attack tiles (crimson)
         for (const atk of activeHighlights.attacks.values()) {
-          const p = hexToWorld(atk.c, atk.r);
+          const p = hexToView(atk.c, atk.r);
           traceHex(p.x, p.y, HEX_SIZE - 3);
           ctx.fillStyle = 'rgba(244, 63, 94, 0.42)';
           ctx.fill();
@@ -1579,7 +2073,7 @@
         // Gate attack highlight
         for (const k of activeHighlights.gateAttacks.keys()) {
           const [c, r] = k.split(',').map(Number);
-          const p = hexToWorld(c, r);
+          const p = hexToView(c, r);
           traceHex(p.x, p.y, HEX_SIZE - 2);
           ctx.fillStyle = 'rgba(245, 158, 11, 0.42)';
           ctx.fill();
@@ -1590,7 +2084,7 @@
 
         // Open castle capture highlight
         if (activeHighlights.castleCapture) {
-          const p = hexToWorld(activeHighlights.castleCapture.c, activeHighlights.castleCapture.r);
+          const p = hexToView(activeHighlights.castleCapture.c, activeHighlights.castleCapture.r);
           traceHex(p.x, p.y, HEX_SIZE - 2);
           ctx.fillStyle = 'rgba(250, 204, 21, 0.45)';
           ctx.fill();
@@ -1612,7 +2106,7 @@
       // 5. Draw Swap badges on top of friendly swappable units
       if (sel && activeHighlights) {
         for (const sw of activeHighlights.swaps.values()) {
-          const p = hexToWorld(sw.c, sw.r);
+          const p = hexToView(sw.c, sw.r);
           ctx.save();
           ctx.fillStyle = '#0891b2';
           ctx.strokeStyle = '#ecfeff';
@@ -1632,8 +2126,8 @@
 
       // 6. Draw AI Action Trail Indicator so players can follow AI moves & shots
       if (aiTrail) {
-        const pFrom = hexToWorld(aiTrail.fromC, aiTrail.fromR);
-        const pTo = hexToWorld(aiTrail.toC, aiTrail.toR);
+        const pFrom = hexToView(aiTrail.fromC, aiTrail.fromR);
+        const pTo = hexToView(aiTrail.toC, aiTrail.toR);
         const isHostile = aiTrail.kind === 'attack' || aiTrail.kind === 'gate' || aiTrail.kind === 'capture';
         const strokeCol = isHostile ? '#fb7185' : '#fde047';
         ctx.save();
@@ -1658,8 +2152,136 @@
       ctx.restore();
     }
 
+    function drawKillBurst(x, y, outerR, innerR) {
+      const spikes = 8;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.beginPath();
+      for (let i = 0; i < spikes * 2; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const ang = (i * Math.PI) / spikes - Math.PI / 2;
+        const px = Math.cos(ang) * r;
+        const py = Math.sin(ang) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.36)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(253, 164, 175, 0.88)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawMiniArrow(fromPt, toPt, backOffset, color) {
+      const dx = toPt.x - fromPt.x;
+      const dy = toPt.y - fromPt.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < backOffset + 6) return;
+      const ang = Math.atan2(dy, dx);
+      const tipX = toPt.x - Math.cos(ang) * backOffset;
+      const tipY = toPt.y - Math.sin(ang) * backOffset;
+      const size = 6.5;
+
+      ctx.save();
+      ctx.translate(tipX, tipY);
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-size, -size * 0.6);
+      ctx.lineTo(-size * 0.7, 0);
+      ctx.lineTo(-size, size * 0.6);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawLastTurnOverlay() {
+      if (!state) return;
+      const events = aiThinking
+        ? (state.currentTurnEvents || [])
+        : (state.lastTurnEvents || []).filter(ev => ev.team !== state.turn);
+      if (!events.length) return;
+
+      for (const ev of events) {
+        if (ev.kind === 'move' && Array.isArray(ev.path)) {
+          const pts = ev.path.map(step => hexToView(step.c, step.r));
+          if (pts.length >= 2) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.56)';
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.setLineDash([4, 5]);
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x, pts[0].y);
+            for (let i = 1; i < pts.length; i++) {
+              ctx.lineTo(pts[i].x, pts[i].y);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Subtle hollow origin dot showing where the unit started its turn
+            ctx.beginPath();
+            ctx.arc(pts[0].x, pts[0].y, 5.2, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(20, 24, 18, 0.48)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+            ctx.restore();
+
+            // Subtle directional arrowhead just outside the destination unit
+            drawMiniArrow(pts[pts.length - 2], pts[pts.length - 1], 25, 'rgba(253, 224, 71, 0.78)');
+          }
+
+          // Non-advancing melee strike or gate hit line
+          if (ev.strikeTo) {
+            const pFrom = pts[pts.length - 1];
+            const pTo = hexToView(ev.strikeTo.c, ev.strikeTo.r);
+            ctx.save();
+            ctx.strokeStyle = 'rgba(251, 113, 133, 0.62)';
+            ctx.lineWidth = 2.1;
+            ctx.setLineDash([3, 4]);
+            ctx.beginPath();
+            ctx.moveTo(pFrom.x, pFrom.y);
+            ctx.lineTo(pTo.x, pTo.y);
+            ctx.stroke();
+            ctx.restore();
+            drawMiniArrow(pFrom, pTo, 25, 'rgba(251, 113, 133, 0.8)');
+          }
+
+          // Geometric explosion burst underneath piece (or on clash hex) if it killed a unit
+          if (ev.killed && ev.killHex) {
+            const pk = hexToView(ev.killHex.c, ev.killHex.r);
+            const hasUnitHere = !!getUnitAt(ev.killHex.c, ev.killHex.r);
+            drawKillBurst(pk.x, pk.y, hasUnitHere ? 31 : 18, hasUnitHere ? 23 : 10);
+          }
+        } else if (ev.kind === 'ranged' && ev.from && ev.to) {
+          const pFrom = hexToView(ev.from.c, ev.from.r);
+          const pTo = hexToView(ev.to.c, ev.to.r);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(251, 113, 133, 0.6)';
+          ctx.lineWidth = 2.1;
+          ctx.setLineDash([4, 5]);
+          ctx.beginPath();
+          ctx.moveTo(pFrom.x, pFrom.y);
+          ctx.lineTo(pTo.x, pTo.y);
+          ctx.stroke();
+          ctx.restore();
+          drawMiniArrow(pFrom, pTo, ev.killed ? 20 : 25, 'rgba(251, 113, 133, 0.82)');
+
+          if (ev.killed && !ev.isGate) {
+            drawKillBurst(pTo.x, pTo.y, 18, 10);
+          }
+        }
+      }
+    }
+
     function drawCastle(team, castle) {
-      const p = hexToWorld(castle.c, castle.r);
+      const p = hexToView(castle.c, castle.r);
       const isBlack = team === 'black';
       const open = isCastleOpen(castle);
 
@@ -1707,7 +2329,7 @@
       for (let i = 0; i < 3; i++) {
         const dir = castle.gateDirs[i];
         const hp = castle.gates[i];
-        const angle = DIR_ANGLES[dir];
+        const angle = getVisualAngle(dir);
         const dist = HEX_SIZE * 0.82;
         const gx = p.x + Math.cos(angle) * dist;
         const gy = p.y + Math.sin(angle) * dist;
@@ -1751,7 +2373,7 @@
     }
 
     function drawUnit(u, isSelected) {
-      const p = hexToWorld(u.c, u.r);
+      const p = hexToView(u.c, u.r);
       const isBlack = u.team === 'black';
       const damaged = u.hp === 1;
       const exhausted = (u.team === state.turn && getRemainingMP(u) <= 0);
@@ -1851,9 +2473,9 @@
         ctx.arc(-4.2, -7.2, 1.4, 0, Math.PI * 2);
         ctx.fill();
       } else if (u.type === 'catapult') {
-        // Top-down catapult rotated to facing direction
+        // Top-down catapult rotated to visual facing direction
         ctx.save();
-        ctx.rotate(DIR_ANGLES[u.facing] + Math.PI / 2);
+        ctx.rotate(getVisualAngle(u.facing) + Math.PI / 2);
         // 4 wheels
         ctx.fillStyle = '#d97706';
         ctx.fillRect(-12, -9, 4, 7);
@@ -1919,47 +2541,52 @@
         return;
       }
 
-      const p = hexToWorld(sel.c, sel.r);
+      const p = hexToView(sel.c, sel.r);
       const sp = worldToScreen(p.x, p.y);
       const offsetDist = Math.max(76, HEX_SIZE * cam.zoom * 1.95);
 
-      // Pillage button for damaged unit on pillageable land
+      // Pillage button for damaged unit on pillageable green land
       if (sel.hp === 1 && canPillageTile(sel.c, sel.r)) {
         pillageWidget.classList.remove('hidden');
         // Place cleanly to the right or left so it never blocks adjacent hexes
-        const w = 132, h = 34;
+        const w = 136, h = 34;
         let left = sp.x + offsetDist;
-        if (left + w > canvasW - 12) left = sp.x - offsetDist - w;
-        left = Math.max(10, Math.min(canvasW - w - 10, left));
+        if (left + w > canvasW - 84) left = sp.x - offsetDist - w;
+        left = Math.max(70, Math.min(canvasW - w - 70, left));
         let top = Math.max(10, Math.min(canvasH - h - 10, sp.y - h / 2));
         pillageWidget.style.left = `${left}px`;
         pillageWidget.style.top = `${top}px`;
       }
 
-      // Hex Compass for Catapult
+      // Hex Compass for Catapult (maps visual clock slots to logical directions when board is flipped)
       if (sel.type === 'catapult') {
         compassWidget.classList.remove('hidden');
         const size = 112;
         let left = sp.x - offsetDist - size;
-        if (left < 12) left = sp.x + offsetDist;
-        left = Math.max(10, Math.min(canvasW - size - 10, left));
+        if (left < 74) left = sp.x + offsetDist;
+        left = Math.max(70, Math.min(canvasW - size - 70, left));
         let top = Math.max(10, Math.min(canvasH - size - 10, sp.y - size / 2));
         compassWidget.style.left = `${left}px`;
         compassWidget.style.top = `${top}px`;
 
+        const flipped = isBoardFlipped();
         compassWidget.querySelectorAll('.compass-dir-btn').forEach(btn => {
-          const d = Number(btn.dataset.dir);
-          btn.classList.toggle('active-dir', d === sel.facing);
-          btn.disabled = (d === sel.facing);
+          const slot = Number(btn.dataset.slot);
+          const logicalDir = flipped ? (slot + 3) % 6 : slot;
+          btn.dataset.dir = String(logicalDir);
+          btn.classList.toggle('active-dir', logicalDir === sel.facing);
+          btn.disabled = (logicalDir === sel.facing);
         });
       }
     }
 
     function updateUnitInfoBar() {
       const bar = document.getElementById('unit-info-bar');
+      const pillageBtn = document.getElementById('btn-info-pillage');
       const sel = getUnitById(selectedUnitId);
       if (!sel) {
         bar.classList.add('hidden');
+        pillageBtn.classList.add('hidden');
         return;
       }
       bar.classList.remove('hidden');
@@ -1974,12 +2601,74 @@
       let desc = `MP left: ${rem}`;
       if (sel.type === 'knight' && isBonusStraightStep(sel)) {
         desc += ' (Bonus straight-line step!)';
+      } else if (sel.type === 'knight' && rem >= 2) {
+        desc += ' (2 hexes any path, or 3 straight)';
       } else if (sel.type === 'catapult') {
-        desc += ` • Facing ${DIR_NAMES[sel.facing]} (fires up to 3 hexes ahead)`;
+        desc += ' • Fires up to 3 hexes straight ahead';
       } else if (sel.type === 'archer') {
         desc += ' • Fires up to 2 hexes in any direction';
       }
+
+      const canPillageNow = sel.team === state.turn && canControlCurrentTurn() && sel.hp === 1 && rem > 0 && canPillageTile(sel.c, sel.r);
+      pillageBtn.classList.toggle('hidden', !canPillageNow);
+      if (sel.hp === 1 && sel.team === state.turn && rem > 0 && !canPillageTile(sel.c, sel.r)) {
+        desc += ' • Move onto green land to Pillage & Heal';
+      }
+
       document.getElementById('unit-info-desc').textContent = desc;
+    }
+
+    const INITIAL_ARMY_COUNTS = { catapult: 1, knight: 4, archer: 4, pikeman: 9 };
+    const CASUALTY_ORDER = ['catapult', 'knight', 'archer', 'pikeman'];
+
+    function getUnitMiniSvg(type) {
+      if (type === 'pikeman') {
+        return `<svg viewBox="-16 -18 32 36" class="w-4 h-4"><line x1="0" y1="14" x2="0" y2="-4" stroke="#f3c64f" stroke-width="3.2" stroke-linecap="round"/><polygon points="0,-15 6,-3 0,-6 -6,-3" fill="#f3c64f"/></svg>`;
+      }
+      if (type === 'archer') {
+        return `<svg viewBox="-16 -16 32 32" class="w-4 h-4"><path d="M 0,-11 A 11,11 0 0,1 0,11" fill="none" stroke="#f3c64f" stroke-width="2.6" stroke-linecap="round"/><line x1="-9" y1="0" x2="11" y2="0" stroke="#f3c64f" stroke-width="2.4" stroke-linecap="round"/><polygon points="13,0 7,-4.5 7,4.5" fill="#f3c64f"/></svg>`;
+      }
+      if (type === 'knight') {
+        return `<svg viewBox="-15 -18 30 34" class="w-4 h-4"><path d="M-8,12 L9,12 L9,9 Q6,5 7,-2 Q8,-10 1,-13 L-1,-16 L-3,-12 L-6,-10 L-11,-3 L-9,0 L-4,-1 Q-2,3 -6,9 L-8,9 Z" fill="#f3c64f"/></svg>`;
+      }
+      return `<svg viewBox="-16 -16 32 32" class="w-4 h-4"><rect x="-8" y="-9" width="16" height="18" fill="none" stroke="#f3c64f" stroke-width="2.4"/><line x1="0" y1="8" x2="0" y2="-11" stroke="#f3c64f" stroke-width="2.8" stroke-linecap="round"/><circle cx="0" cy="-11" r="4.2" fill="#fde68a"/></svg>`;
+    }
+
+    function getKilledUnitsForTeam(team) {
+      const alive = { catapult: 0, knight: 0, archer: 0, pikeman: 0 };
+      for (const u of state.units) {
+        if (u.team === team && alive[u.type] !== undefined) alive[u.type]++;
+      }
+      const killed = [];
+      for (const type of CASUALTY_ORDER) {
+        const lost = Math.max(0, INITIAL_ARMY_COUNTS[type] - alive[type]);
+        for (let i = 0; i < lost; i++) killed.push(type);
+      }
+      return killed;
+    }
+
+    function renderCasualtyTrays() {
+      if (!state) return;
+      const myTeam = getPlayerPerspectiveTeam();
+      const oppTeam = myTeam === 'black' ? 'red' : 'black';
+
+      const renderTray = (team, countId, listId) => {
+        const killed = getKilledUnitsForTeam(team);
+        document.getElementById(countId).textContent = String(killed.length);
+        const listEl = document.getElementById(listId);
+        if (killed.length === 0) {
+          listEl.innerHTML = '<span class="text-[9px] text-zinc-500 py-1">—</span>';
+          return;
+        }
+        const bg = team === 'black' ? '#18181b' : '#881313';
+        listEl.innerHTML = killed.map(type =>
+          `<div class="casualty-chip" style="background:${bg};" title="${capitalize(team)} ${capitalize(type)}">${getUnitMiniSvg(type)}</div>`
+        ).join('');
+      };
+
+      // Left = Opponent's killed units, Right = Player's lost units
+      renderTray(oppTeam, 'casualties-left-count', 'casualties-left-list');
+      renderTray(myTeam, 'casualties-right-count', 'casualties-right-list');
     }
 
     function updateHUD() {
@@ -2027,6 +2716,7 @@
 
       renderGateDots('black', 'black-gates-dots', 'black-siege-tag');
       renderGateDots('red', 'red-gates-dots', 'red-siege-tag');
+      renderCasualtyTrays();
 
       document.getElementById('btn-undo').disabled = undoStack.length === 0 || aiThinking;
       const endBtn = document.getElementById('btn-end-turn');
@@ -2059,7 +2749,7 @@
       const sx = clientX - rect.left;
       const sy = clientY - rect.top;
       const w = screenToWorld(sx, sy);
-      const hex = worldToHex(w.x, w.y);
+      const hex = viewToHex(w.x, w.y);
 
       if (!hex) {
         selectedUnitId = null;
@@ -2074,19 +2764,19 @@
       // If a unit is selected, check if tapping a highlighted action
       if (sel && activeHighlights && canControlCurrentTurn()) {
         if (activeHighlights.castleCapture && activeHighlights.castleCapture.c === hex.c && activeHighlights.castleCapture.r === hex.r) {
-          executeCastleCapture(sel, hex.c, hex.r);
+          executeCastleCapture(sel, hex.c, hex.r, false, activeHighlights.castleCapture.approachPath);
           return;
         }
         if (activeHighlights.gateAttacks.has(k)) {
           const info = activeHighlights.gateAttacks.get(k);
-          executeGateAttack(sel, info.team, info.gateIdx, info);
+          executeGateAttack(sel, info.team, info.gateIdx, info, false);
           return;
         }
         if (activeHighlights.attacks.has(k)) {
           const atk = activeHighlights.attacks.get(k);
           const target = getUnitById(atk.targetId);
           if (target) {
-            executeAttack(sel, target, atk.ranged, atk.dir);
+            executeAttack(sel, target, atk.ranged, atk.dir, false, atk.approachPath);
             return;
           }
         }
@@ -2094,13 +2784,13 @@
           const sw = activeHighlights.swaps.get(k);
           const partner = getUnitById(sw.partnerId);
           if (partner) {
-            executeSwap(sel, partner, sw.dir);
+            executeSwap(sel, partner, sw.dir, false);
             return;
           }
         }
         if (activeHighlights.moves.has(k)) {
           const mv = activeHighlights.moves.get(k);
-          executeMove(sel, mv.c, mv.r, mv.dir);
+          executeMove(sel, mv.c, mv.r, mv.dir, false, mv.path);
           return;
         }
       }
@@ -2319,6 +3009,15 @@
       }
     }
 
+    function findActiveOnlineGameWith(opponentUid) {
+      if (!currentUser || !opponentUid) return null;
+      return allGames.find(g =>
+        !g.winner &&
+        ((g.blackUid === currentUser.uid && g.redUid === opponentUid) ||
+         (g.redUid === currentUser.uid && g.blackUid === opponentUid))
+      ) || null;
+    }
+
     function renderPlayersDirectory() {
       if (!currentUser) return;
       const listEl = document.getElementById('players-directory-list');
@@ -2337,22 +3036,35 @@
 
       listEl.innerHTML = '';
       for (const p of others) {
+        const existingGame = findActiveOnlineGameWith(p.uid);
         const card = document.createElement('div');
-        card.className = 'flex items-center justify-between gap-2 p-3 rounded-xl bg-[#111714] border border-amber-500/20';
+        card.className = 'flex items-center justify-between gap-2 p-3 rounded-xl bg-[#111714] border ' +
+          (existingGame ? 'border-emerald-500/50' : 'border-amber-500/20');
         card.innerHTML = `
           <div class="min-w-0">
             <div class="font-semibold text-sm text-amber-100 truncate">${escapeHtml(p.displayName || 'Player')}</div>
-            <div class="text-[11px] text-zinc-400 truncate">${escapeHtml(p.email || '')}</div>
+            <div class="text-[11px] text-zinc-400 truncate">${existingGame ? 'Active match in progress' : escapeHtml(p.email || '')}</div>
           </div>
-          <button class="hud-btn px-3 py-1.5 text-xs shrink-0">⚔️ Challenge</button>
+          <button class="${existingGame ? 'end-turn-btn' : 'hud-btn'} px-3 py-1.5 text-xs shrink-0">
+            ${existingGame ? '▶ Resume' : '⚔️ Challenge'}
+          </button>
         `;
-        card.querySelector('button').addEventListener('click', () => startOnlineMatchWith(p));
+        card.querySelector('button').addEventListener('click', () => {
+          if (existingGame) openOnlineGame(existingGame);
+          else startOnlineMatchWith(p);
+        });
         listEl.appendChild(card);
       }
     }
 
     async function startOnlineMatchWith(opponent) {
       if (!currentUser || !db) return;
+      const existing = findActiveOnlineGameWith(opponent.uid);
+      if (existing) {
+        openOnlineGame(existing);
+        showToast('Resumed your active match with ' + (opponent.displayName || 'opponent') + '!');
+        return;
+      }
       try {
         const myName = myProfile?.displayName || currentUser.displayName || 'Player';
         const initial = createInitialState();
@@ -2409,7 +3121,7 @@
       }
     }
 
-    async function saveOnlineTurn() {
+    async function saveOnlineTurn(silent = false) {
       if (!db || !activeOnlineGameId) return;
       try {
         const gameRef = doc(db, 'artifacts', appId, 'public', 'data', 'games', activeOnlineGameId);
@@ -2420,9 +3132,9 @@
           stateJson: JSON.stringify(state),
           updatedAt: Date.now()
         });
-        showToast('Turn saved to cloud!');
+        if (!silent) showToast('Turn submitted!');
       } catch (err) {
-        showToast('Error saving turn: ' + (err.message || err));
+        if (!silent) showToast('Error saving turn: ' + (err.message || err));
       }
     }
 
@@ -2448,13 +3160,14 @@
       unsubGames = onSnapshot(gamesCol, snap => {
         allGames = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         renderLobbyGames();
+        renderPlayersDirectory();
 
         // Live-update open online board when opponent submits a turn
         if (gameMode === 'online' && activeOnlineGameId) {
           const updated = allGames.find(g => g.id === activeOnlineGameId);
           if (updated && updated.updatedAt !== activeOnlineGameMeta?.updatedAt) {
             const incoming = JSON.parse(updated.stateJson);
-            if (incoming.turn !== state.turn || incoming.turnNumber !== state.turnNumber || incoming.winner !== state.winner) {
+            if (incoming.turn !== state.turn || incoming.turnNumber !== state.turnNumber || incoming.winner !== state.winner || state.turn !== myOnlineSide) {
               activeOnlineGameMeta = updated;
               state = incoming;
               undoStack = [];
@@ -2548,9 +3261,9 @@
     };
 
     const AI_DIFF_CONFIG = {
-      easy:   { jitter: 42, dangerWeight: 0.25, stepDelayMs: 260, desc: 'Forgiving AI that makes occasional mistakes — great for learning the rules.' },
-      medium: { jitter: 12, dangerWeight: 0.75, stepDelayMs: 220, desc: 'Balanced tactical AI that uses bridges, heals damaged troops, and sieges gates.' },
-      hard:   { jitter: 2,  dangerWeight: 1.15, stepDelayMs: 185, desc: 'Sharp tactical AI that protects its castle, hunts weak units, and presses sieges.' }
+      easy:   { jitter: 42, dangerWeight: 0.25, stepDelayMs: 320, desc: 'Forgiving AI that makes occasional mistakes — great for learning the rules.' },
+      medium: { jitter: 12, dangerWeight: 0.75, stepDelayMs: 280, desc: 'Balanced tactical AI that uses bridges, heals damaged troops, and sieges gates.' },
+      hard:   { jitter: 2,  dangerWeight: 1.15, stepDelayMs: 240, desc: 'Sharp tactical AI that protects its castle, hunts weak units, and presses sieges.' }
     };
 
     function computeLandBFS(targetHexes) {
@@ -2786,6 +3499,7 @@
             unit: u,
             c: actions.castleCapture.c,
             r: actions.castleCapture.r,
+            approachPath: actions.castleCapture.approachPath,
             score: 100000
           };
         }
@@ -2834,7 +3548,7 @@
             if (onEnemyGate && !atk.ranged) score -= 25;
           }
 
-          consider({ kind: 'attack', targetId: target.id, c: target.c, r: target.r, ranged: atk.ranged, dir: atk.dir }, score);
+          consider({ kind: 'attack', targetId: target.id, c: target.c, r: target.r, ranged: atk.ranged, dir: atk.dir, approachPath: atk.approachPath }, score);
         }
 
         // 3. Gate Attacks
@@ -2950,7 +3664,7 @@
           // Safety adjustment
           score += (curDanger - newDanger) * 0.72;
 
-          consider({ kind: 'move', c: mv.c, r: mv.r, dir: mv.dir }, score);
+          consider({ kind: 'move', c: mv.c, r: mv.r, dir: mv.dir, path: mv.path }, score);
         }
 
         // 7. Swaps (unblock bridges / push healthy fighters forward)
@@ -3028,11 +3742,11 @@
         aiTrail = { fromC, fromR, toC: choice.c, toR: choice.r, kind: choice.kind };
 
         if (choice.kind === 'capture') {
-          executeCastleCapture(u, choice.c, choice.r, true);
+          executeCastleCapture(u, choice.c, choice.r, true, choice.approachPath);
           break;
         } else if (choice.kind === 'attack') {
           const target = getUnitById(choice.targetId);
-          if (target) executeAttack(u, target, choice.ranged, choice.dir, true);
+          if (target) executeAttack(u, target, choice.ranged, choice.dir, true, choice.approachPath);
         } else if (choice.kind === 'gate') {
           executeGateAttack(u, choice.info.team, choice.info.gateIdx, choice.info, true);
         } else if (choice.kind === 'pillage') {
@@ -3046,7 +3760,7 @@
             executeSwap(u, partner, choice.dir, true);
           }
         } else if (choice.kind === 'move') {
-          executeMove(u, choice.c, choice.r, choice.dir, true);
+          executeMove(u, choice.c, choice.r, choice.dir, true, choice.path);
         }
 
         safetySteps++;
@@ -3072,6 +3786,57 @@
     // =========================================================================
     // 11. UI EVENT LISTENERS & STARTUP
     // =========================================================================
+    function renderLobbyActiveAIMatch() {
+      const saved = loadSavedAIGame();
+      const sec = document.getElementById('lobby-ai-active-section');
+      const lobbyBtn = document.getElementById('btn-lobby-ai');
+      if (saved && saved.state && !saved.state.winner) {
+        sec.classList.remove('hidden');
+        const diffName = capitalize(saved.aiDifficulty || 'medium');
+        const sideName = (saved.myAISide || 'black').toUpperCase();
+        const turnNum = saved.state.turnNumber || 1;
+        document.getElementById('lobby-ai-active-meta').textContent =
+          `vs ${diffName} AI • You are ${sideName} • Turn ${turnNum} • Updated ${formatTimeAgo(saved.updatedAt)}`;
+        lobbyBtn.textContent = '🤖 Resume AI Match';
+      } else {
+        sec.classList.add('hidden');
+        lobbyBtn.textContent = '🤖 Play vs AI';
+      }
+    }
+
+    function resumeSavedAIGame() {
+      const saved = loadSavedAIGame();
+      if (!saved || !saved.state || saved.state.winner) return false;
+      aiRunToken++;
+      aiThinking = false;
+      aiTrail = null;
+      gameMode = 'ai';
+      myAISide = saved.myAISide || 'black';
+      aiDifficulty = saved.aiDifficulty || 'medium';
+      activeOnlineGameId = null;
+      activeOnlineGameMeta = null;
+      myOnlineSide = null;
+      state = saved.state;
+      undoStack = [];
+      selectedUnitId = null;
+
+      document.getElementById('ai-setup-modal').classList.add('hidden');
+      document.getElementById('lobby-screen').classList.add('hidden');
+      document.getElementById('victory-modal').classList.add('hidden');
+      resizeCanvas();
+      fitBoardToView();
+      updateHighlights();
+      updateHUD();
+      render();
+
+      if (state.turn !== myAISide) {
+        runAITurn();
+      } else {
+        showToast(`Resumed vs ${capitalize(aiDifficulty)} AI!`);
+      }
+      return true;
+    }
+
     function startLocalGame() {
       aiRunToken++;
       aiThinking = false;
@@ -3106,6 +3871,7 @@
       state = createInitialState();
       undoStack = [];
       selectedUnitId = null;
+      saveAIGameState();
 
       document.getElementById('ai-setup-modal').classList.add('hidden');
       document.getElementById('lobby-screen').classList.add('hidden');
@@ -3123,7 +3889,22 @@
       }
     }
 
-    function updateAISetupModalUI() {
+    function updateAISetupModalUI(forceNewConfig = false) {
+      const saved = loadSavedAIGame();
+      const hasActive = !forceNewConfig && saved && saved.state && !saved.state.winner;
+      const notice = document.getElementById('ai-existing-notice');
+      const configWrap = document.getElementById('ai-new-config-wrap');
+
+      if (hasActive) {
+        notice.classList.remove('hidden');
+        configWrap.classList.add('hidden');
+        document.getElementById('ai-existing-text').textContent =
+          `You already have an active match vs ${capitalize(saved.aiDifficulty || 'medium')} AI (Turn ${saved.state.turnNumber || 1}, playing as ${(saved.myAISide || 'black').toUpperCase()}). You can only play one match at a time against the AI.`;
+      } else {
+        notice.classList.add('hidden');
+        configWrap.classList.remove('hidden');
+      }
+
       document.querySelectorAll('.ai-diff-btn').forEach(btn => {
         const active = btn.dataset.diff === aiDifficulty;
         btn.className = `ai-diff-btn ${active ? 'end-turn-btn' : 'hud-btn'} justify-center py-2`;
@@ -3138,8 +3919,24 @@
 
     // Lobby buttons
     document.getElementById('btn-lobby-ai').addEventListener('click', () => {
-      updateAISetupModalUI();
+      updateAISetupModalUI(false);
       document.getElementById('ai-setup-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-lobby-ai-resume').addEventListener('click', () => {
+      resumeSavedAIGame();
+    });
+    document.getElementById('btn-lobby-ai-abandon').addEventListener('click', () => {
+      clearSavedAIGame();
+      renderLobbyActiveAIMatch();
+      showToast('Active AI match abandoned');
+    });
+    document.getElementById('btn-modal-ai-resume').addEventListener('click', () => {
+      resumeSavedAIGame();
+    });
+    document.getElementById('btn-modal-ai-forfeit').addEventListener('click', () => {
+      clearSavedAIGame();
+      renderLobbyActiveAIMatch();
+      updateAISetupModalUI(true);
     });
     document.getElementById('close-ai-setup').addEventListener('click', () => {
       document.getElementById('ai-setup-modal').classList.add('hidden');
@@ -3150,13 +3947,13 @@
     document.querySelectorAll('.ai-diff-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         aiDifficulty = btn.dataset.diff;
-        updateAISetupModalUI();
+        updateAISetupModalUI(true);
       });
     });
     document.querySelectorAll('.ai-side-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         myAISide = btn.dataset.side;
-        updateAISetupModalUI();
+        updateAISetupModalUI(true);
       });
     });
     document.getElementById('btn-start-ai-match').addEventListener('click', () => {
@@ -3171,6 +3968,7 @@
       aiRunToken++;
       aiThinking = false;
       aiTrail = null;
+      renderLobbyActiveAIMatch();
       document.getElementById('lobby-screen').classList.remove('hidden');
     });
 
@@ -3342,47 +4140,13 @@
       document.getElementById('rules-modal').classList.add('hidden');
     });
 
-    // Save / Load Modal
-    document.getElementById('btn-saveload').addEventListener('click', () => {
-      document.getElementById('saveload-textarea').value = JSON.stringify(state);
-      document.getElementById('saveload-modal').classList.remove('hidden');
-    });
-    document.getElementById('close-saveload').addEventListener('click', () => {
-      document.getElementById('saveload-modal').classList.add('hidden');
-    });
-    document.getElementById('btn-copy-code').addEventListener('click', () => {
-      const ta = document.getElementById('saveload-textarea');
-      ta.select();
-      document.execCommand('copy');
-      showToast('Game code copied!');
-    });
-    document.getElementById('btn-load-code').addEventListener('click', () => {
-      try {
-        const parsed = JSON.parse(document.getElementById('saveload-textarea').value.trim());
-        if (!parsed || !parsed.units || !parsed.castles) throw new Error('Invalid code');
-        aiRunToken++;
-        aiThinking = false;
-        aiTrail = null;
-        gameMode = 'local';
-        state = parsed;
-        undoStack = [];
-        selectedUnitId = null;
-        document.getElementById('saveload-modal').classList.add('hidden');
-        updateHighlights();
-        updateHUD();
-        render();
-        showToast('Game loaded!');
-      } catch {
-        showToast('Invalid game code!');
-      }
-    });
-
     // Victory Modal buttons
     document.getElementById('btn-victory-undo').addEventListener('click', undoLastAction);
     document.getElementById('btn-victory-lobby').addEventListener('click', () => {
       aiRunToken++;
       aiThinking = false;
       aiTrail = null;
+      renderLobbyActiveAIMatch();
       document.getElementById('victory-modal').classList.add('hidden');
       document.getElementById('lobby-screen').classList.remove('hidden');
     });
@@ -3391,8 +4155,18 @@
       else startLocalGame();
     });
 
-    // Floating Pillage & Compass widgets
+    // Floating Pillage, Info-Bar Pillage & Compass widgets
+    ['pillage-widget', 'compass-widget', 'unit-info-bar'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('pointerdown', e => e.stopPropagation());
+    });
+
     document.getElementById('btn-pillage-action').addEventListener('click', e => {
+      e.stopPropagation();
+      executePillage();
+    });
+
+    document.getElementById('btn-info-pillage').addEventListener('click', e => {
       e.stopPropagation();
       executePillage();
     });
@@ -3427,6 +4201,7 @@
     fitBoardToView();
     updateHUD();
     render();
+    renderLobbyActiveAIMatch();
     initFirebase();
   </script>
 </body>
