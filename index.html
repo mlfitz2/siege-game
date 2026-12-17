@@ -1,0 +1,2625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hex Siege — Tactical Strategy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #141916;
+      font-family: 'Inter', sans-serif;
+      color: #f3f4f6;
+      touch-action: none;
+    }
+    .font-display {
+      font-family: 'Cinzel', serif;
+    }
+    #app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    #board-container {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #1e2920 0%, #111713 100%);
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #game-canvas:active {
+      cursor: grabbing;
+    }
+    .floating-widget {
+      position: absolute;
+      z-index: 30;
+      pointer-events: auto;
+      transition: opacity 0.14s ease;
+    }
+    .pillage-btn {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      border: 2px solid #fde68a;
+      color: #fffbeb;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 7px 12px;
+      border-radius: 9999px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 12px rgba(245, 158, 11, 0.35);
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pillage-btn:hover { filter: brightness(1.1); }
+    .pillage-btn:active { filter: brightness(0.95); }
+    .compass-ring {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      border-radius: 9999px;
+      background: rgba(17, 24, 20, 0.92);
+      border: 2px solid rgba(243, 198, 79, 0.75);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+    }
+    .compass-center {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 9px;
+      font-weight: 700;
+      color: #f3c64f;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+      text-align: center;
+      line-height: 1.1;
+    }
+    .compass-dir-btn {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      margin-left: -15px;
+      margin-top: -15px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(243, 198, 79, 0.55);
+      background: #1f2923;
+      color: #fef3c7;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .compass-dir-btn:hover:not(:disabled) {
+      background: #b45309;
+      border-color: #fde68a;
+    }
+    .compass-dir-btn.active-dir {
+      background: #f3c64f;
+      color: #18181b;
+      border-color: #fffbeb;
+      cursor: default;
+    }
+    .hud-btn {
+      background: linear-gradient(180deg, #2b3530 0%, #1e2622 100%);
+      border: 1px solid rgba(243, 198, 79, 0.35);
+      color: #f3f4f6;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: filter 0.12s ease;
+    }
+    .hud-btn:hover:not(:disabled) { filter: brightness(1.15); }
+    .hud-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .end-turn-btn {
+      background: linear-gradient(135deg, #d97706 0%, #92400e 100%);
+      border: 1px solid #fcd34d;
+      color: #fffbeb;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(217, 119, 6, 0.35);
+    }
+    .end-turn-btn:hover:not(:disabled) { filter: brightness(1.1); }
+    .end-turn-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .toast-banner {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      background: rgba(15, 20, 17, 0.92);
+      border: 1px solid rgba(243, 198, 79, 0.5);
+      color: #fef3c7;
+      padding: 8px 14px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      max-width: 92%;
+      text-align: center;
+      transition: opacity 0.25s ease;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 12, 10, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #1a211d;
+      border: 1.5px solid rgba(243, 198, 79, 0.55);
+      border-radius: 16px;
+      max-width: 480px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    #lobby-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: radial-gradient(circle at top, #1d2a21 0%, #101512 100%);
+      overflow-y: auto;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .lobby-card {
+      background: rgba(24, 32, 27, 0.92);
+      border: 1px solid rgba(243, 198, 79, 0.32);
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .lobby-input {
+      width: 100%;
+      background: #0f1512;
+      border: 1px solid rgba(243, 198, 79, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #f3f4f6;
+      font-size: 13px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .lobby-input:focus {
+      border-color: #f3c64f;
+      box-shadow: 0 0 0 2px rgba(243, 198, 79, 0.2);
+    }
+  </style>
+</head>
+<body>
+  <!-- Asynchronous Multiplayer Home Lobby -->
+  <div id="lobby-screen" class="p-4 sm:p-6">
+    <div class="max-w-3xl mx-auto space-y-5 pb-10">
+      <!-- Lobby Header -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/30 pb-4">
+        <div>
+          <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-amber-300 tracking-wide">HEX SIEGE</h1>
+          <p class="text-xs sm:text-sm text-zinc-400">Asynchronous Turn-Based Strategy — Play at your own pace</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-lobby-local" class="hud-btn px-3 py-2">⚔️ Local Pass &amp; Play</button>
+          <button id="btn-lobby-rules" class="hud-btn px-3 py-2">? Rules</button>
+        </div>
+      </div>
+
+      <!-- Account / Sign-In Section -->
+      <section class="lobby-card p-4 sm:p-5">
+        <div id="auth-loading" class="text-xs text-amber-200 flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+          Connecting to game servers...
+        </div>
+
+        <!-- Standalone Email & Google Sign-In / Sign-Up -->
+        <div id="email-auth-wrap" class="hidden space-y-3">
+          <button id="btn-google-signin" class="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-zinc-100 text-zinc-900 font-semibold text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z"/>
+              <path fill="#FBBC05" d="M5.28 14.29A7.21 7.21 0 0 1 4.9 12c0-.79.14-1.56.38-2.29v-3.1H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1z"/>
+              <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1C6.23 6.86 8.88 4.75 12 4.75z"/>
+            </svg>
+            Continue with Google
+          </button>
+
+          <div class="flex items-center gap-3 text-[11px] text-zinc-400">
+            <div class="flex-1 h-px bg-amber-500/20"></div>
+            <span>or use email</span>
+            <div class="flex-1 h-px bg-amber-500/20"></div>
+          </div>
+
+          <div class="flex items-center gap-2 border-b border-amber-500/20 pb-2.5">
+            <button id="tab-signin" class="end-turn-btn px-3.5 py-1.5 text-xs">Sign In</button>
+            <button id="tab-signup" class="hud-btn px-3.5 py-1.5 text-xs">Create Account</button>
+          </div>
+
+          <div id="auth-name-field" class="hidden">
+            <label class="block text-[11px] font-semibold text-zinc-300 mb-1">Display Name</label>
+            <input id="auth-display-name" type="text" placeholder="e.g., Lady Eleanor" maxlength="32" class="lobby-input" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-300 mb-1">Email Address</label>
+              <input id="auth-email" type="email" placeholder="you@example.com" maxlength="80" class="lobby-input" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-300 mb-1">Password</label>
+              <input id="auth-password" type="password" placeholder="At least 6 characters" maxlength="64" class="lobby-input" />
+            </div>
+          </div>
+
+          <div id="email-auth-error" class="hidden text-xs text-rose-400 font-medium"></div>
+          <div id="email-auth-info" class="hidden text-xs text-emerald-300 font-medium"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button id="btn-email-submit" class="end-turn-btn px-4 py-2">Sign In</button>
+            <button id="btn-forgot-password" class="text-xs text-amber-300 hover:underline bg-transparent border-0 cursor-pointer">Forgot password?</button>
+          </div>
+        </div>
+
+        <!-- Profile Registration / Edit Form -->
+        <div id="profile-form-wrap" class="hidden space-y-3">
+          <div>
+            <h2 class="font-display text-base font-bold text-amber-300">Player Profile</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Set your display name and email so other players can find and challenge you.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-300 mb-1">Display Name</label>
+              <input id="input-player-name" type="text" placeholder="e.g., Lady Eleanor" maxlength="32" class="lobby-input" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-zinc-300 mb-1">Email Address</label>
+              <input id="input-player-email" type="email" placeholder="you@example.com" maxlength="80" class="lobby-input" />
+            </div>
+          </div>
+          <div id="profile-form-error" class="hidden text-xs text-rose-400 font-medium"></div>
+          <div class="flex items-center gap-2">
+            <button id="btn-save-profile" class="end-turn-btn px-4 py-2">Save Profile</button>
+            <button id="btn-cancel-profile" class="hidden hud-btn px-3 py-2">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Signed-In Profile Summary -->
+        <div id="profile-summary-wrap" class="hidden flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
+              <span id="summary-name" class="font-bold text-sm sm:text-base text-amber-200"></span>
+              <span id="summary-email" class="text-xs text-zinc-400"></span>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap text-[11px] text-zinc-400">
+              <span>Player ID:</span>
+              <code id="summary-uid" class="bg-black/40 px-2 py-0.5 rounded text-amber-100/90 break-all"></code>
+              <button id="btn-copy-uid" class="hud-btn py-0.5 px-2 text-[10px]">📋 Copy ID</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-edit-profile" class="hud-btn px-3 py-1.5">✎ Edit Profile</button>
+            <button id="btn-sign-out" class="hud-btn px-3 py-1.5 text-rose-300 border-rose-500/40">Sign Out</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active & Completed Games List -->
+      <section id="lobby-games-section" class="hidden lobby-card p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-display text-base font-bold text-amber-300">Your Games</h2>
+          <span id="games-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-950/70 border border-amber-500/40 text-amber-200">0 Active</span>
+        </div>
+        <div id="active-games-list" class="space-y-2.5">
+          <p class="text-xs text-zinc-400">No active games yet. Challenge a player below to start one!</p>
+        </div>
+      </section>
+
+      <!-- Players Directory & Challenge Section -->
+      <section id="lobby-players-section" class="hidden lobby-card p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display text-base font-bold text-amber-300">Challenge a Player</h2>
+            <p class="text-[11px] text-zinc-400">Start an asynchronous match — each player logs in whenever it's their turn.</p>
+          </div>
+          <input id="input-player-search" type="text" placeholder="Search by name or email..." class="lobby-input sm:w-56 py-1.5 text-xs" />
+        </div>
+        <div id="players-directory-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <p class="text-xs text-zinc-400">No other players registered yet.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Main Game View -->
+  <div id="app-shell">
+    <!-- Top HUD Bar -->
+    <header class="w-full bg-[#131915] border-b border-amber-500/30 px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
+      <div class="flex items-center gap-2">
+        <button id="btn-open-lobby" class="hud-btn" title="Return to Lobby">🏠 Lobby</button>
+        <div id="turn-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-amber-400/50 bg-[#1e2621]">
+          <span id="turn-dot" class="w-3 h-3 rounded-full bg-zinc-900 border-2 border-amber-400 inline-block"></span>
+          <span id="turn-label" class="font-display font-bold text-xs sm:text-sm tracking-wide text-amber-200">BLACK'S TURN</span>
+        </div>
+        <span id="ready-pill" class="text-[11px] font-semibold px-2 py-1 rounded-lg bg-emerald-950/80 border border-emerald-500/40 text-emerald-200">
+          18 Ready
+        </span>
+      </div>
+
+      <!-- Castle & Siege Status -->
+      <div class="flex items-center gap-2 text-[11px]">
+        <div id="black-castle-hud" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900/90 border border-zinc-600/70">
+          <span class="font-bold text-amber-300">♜ BLK</span>
+          <span id="black-gates-dots" class="flex items-center gap-1"></span>
+          <span id="black-siege-tag" class="hidden text-[10px] font-bold text-rose-300 ml-0.5"></span>
+        </div>
+        <div id="red-castle-hud" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-950/90 border border-red-500/60">
+          <span class="font-bold text-amber-300">♜ RED</span>
+          <span id="red-gates-dots" class="flex items-center gap-1"></span>
+          <span id="red-siege-tag" class="hidden text-[10px] font-bold text-amber-300 ml-0.5"></span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button id="btn-undo" class="hud-btn" title="Undo last action">↩ Undo</button>
+        <button id="btn-end-turn" class="end-turn-btn" title="Finish your turn">End Turn ▶</button>
+        <button id="btn-saveload" class="hud-btn" title="Save or load game code">💾</button>
+        <button id="btn-rules" class="hud-btn" title="View rules">?</button>
+        <button id="btn-reset" class="hud-btn" title="Start a new local game">↺ New</button>
+      </div>
+    </header>
+
+    <!-- Interactive Board Container -->
+    <main id="board-container">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Floating Non-Blocking Pillage Widget -->
+      <div id="pillage-widget" class="floating-widget hidden">
+        <button id="btn-pillage-action" class="pillage-btn">🔥 Pillage &amp; Heal</button>
+      </div>
+
+      <!-- Floating Non-Blocking Catapult Hex Compass -->
+      <div id="compass-widget" class="floating-widget hidden">
+        <div class="compass-ring">
+          <div class="compass-center">ROTATE<br/>1 MP</div>
+          <button class="compass-dir-btn" data-dir="0" style="left:50%; top:14%;">N</button>
+          <button class="compass-dir-btn" data-dir="1" style="left:81%; top:32%;">NE</button>
+          <button class="compass-dir-btn" data-dir="2" style="left:81%; top:68%;">SE</button>
+          <button class="compass-dir-btn" data-dir="3" style="left:50%; top:86%;">S</button>
+          <button class="compass-dir-btn" data-dir="4" style="left:19%; top:68%;">SW</button>
+          <button class="compass-dir-btn" data-dir="5" style="left:19%; top:32%;">NW</button>
+        </div>
+      </div>
+
+      <!-- Selected Unit Mini Info Bar -->
+      <div id="unit-info-bar" class="hidden absolute bottom-3 left-3 z-20 bg-[#131915]/95 border border-amber-400/40 rounded-xl px-3 py-2 text-xs shadow-xl max-w-[260px]">
+        <div class="flex items-center justify-between gap-2">
+          <span id="unit-info-title" class="font-bold text-amber-300"></span>
+          <span id="unit-info-hp" class="px-1.5 py-0.5 rounded text-[10px] font-bold"></span>
+        </div>
+        <div id="unit-info-desc" class="text-[11px] text-zinc-300 mt-1 leading-snug"></div>
+      </div>
+
+      <!-- Zoom Controls -->
+      <div class="absolute bottom-3 right-3 z-20 flex flex-col gap-1.5">
+        <button id="btn-zoom-in" class="hud-btn w-9 h-9 justify-center text-base font-bold" title="Zoom In">+</button>
+        <button id="btn-zoom-out" class="hud-btn w-9 h-9 justify-center text-base font-bold" title="Zoom Out">−</button>
+        <button id="btn-zoom-fit" class="hud-btn w-9 h-9 justify-center text-xs" title="Fit Board">⊞</button>
+      </div>
+
+      <!-- Toast Message Banner -->
+      <div id="toast-banner" class="toast-banner opacity-0"></div>
+    </main>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="rules-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="flex items-center justify-between border-b border-amber-500/30 pb-3 mb-3">
+        <h2 class="font-display text-lg font-bold text-amber-300">Hex Siege — Rules</h2>
+        <button id="close-rules" class="hud-btn">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs text-zinc-200 leading-relaxed">
+        <p><strong class="text-amber-300">Turns:</strong> On your turn, you may move up to <strong>all</strong> of your units. Click <strong>End Turn</strong> (or <strong>Submit Turn</strong> in online matches) when finished.</p>
+        <p><strong class="text-amber-300">Victory:</strong>
+          <br/>• <strong>Castle Capture:</strong> Destroy all 3 gates of the enemy castle, then move any unit onto the open castle hex.
+          <br/>• <strong>2-Turn Siege:</strong> Hold all 3 enemy gates (occupied adjacent hexes or destroyed gates) for 2 consecutive turns.
+        </p>
+        <p><strong class="text-amber-300">Health &amp; Pillaging:</strong> Units have <strong>Healthy → Damaged → Dead</strong>. Damaged units can spend 1 MP to <strong>Pillage &amp; Heal</strong> on unpillaged green land, turning it permanently scorched gray.</p>
+        <p><strong class="text-amber-300">Unit Swapping (⇄):</strong> Move onto an adjacent friendly unit to swap places if both units have enough MP.</p>
+        <div class="border-t border-amber-500/20 pt-2 space-y-1.5">
+          <p><strong class="text-amber-200">⚔️ Pikeman (1 MP):</strong> Moves 1 hex in any direction, melee attacks adjacent enemies/gates. <strong>Anti-Cavalry:</strong> Knights attacking a Pikeman only deal 1 damage (not an instant kill) and take 1 counter-damage back!</p>
+          <p><strong class="text-amber-200">🏹 Archer (1 MP):</strong> Moves 1 hex. Fires at any enemy or enemy castle gate within <strong>2 hexes in any direction</strong> (over units &amp; river; stays in place).</p>
+          <p><strong class="text-amber-200">🐴 Knight (2 MP, or 3 MP straight):</strong> Cannot jump over units or water. Instant-kills Archers &amp; Catapults. Deals 1 damage to Knights &amp; Pikemen (and takes 1 counter-damage back when attacking Pikemen; damaged Knight vs damaged Pikeman kills both!). Pillaging costs 1 MP.</p>
+          <p><strong class="text-amber-200">🪨 Catapult (1 MP):</strong> Moves 1 hex forward only, rotates via the Hex Compass (1 MP), or bombards enemy units and aligned castle gates up to <strong>3 hexes straight ahead in its facing direction</strong> (destroys gates in 1 hit).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save / Load Modal -->
+  <div id="saveload-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="flex items-center justify-between border-b border-amber-500/30 pb-3 mb-3">
+        <h2 class="font-display text-lg font-bold text-amber-300">Save / Load Game</h2>
+        <button id="close-saveload" class="hud-btn">✕</button>
+      </div>
+      <p class="text-xs text-zinc-300 mb-2">Copy your current game code to save or transfer it, or paste a saved code below to resume.</p>
+      <textarea id="saveload-textarea" rows="5" class="w-full bg-[#101512] border border-amber-500/40 rounded-xl p-2.5 text-[11px] font-mono text-amber-100 focus:outline-none focus:border-amber-300"></textarea>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <button id="btn-copy-code" class="hud-btn flex-1 justify-center">📋 Copy Current Code</button>
+        <button id="btn-load-code" class="end-turn-btn flex-1">▶ Load Game Code</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="modal-card text-center">
+      <div class="text-4xl mb-2">👑</div>
+      <h2 id="victory-title" class="font-display text-2xl font-extrabold text-amber-300 mb-2">VICTORY</h2>
+      <p id="victory-reason" class="text-sm text-zinc-200 mb-5"></p>
+      <div class="flex justify-center gap-3 flex-wrap">
+        <button id="btn-victory-undo" class="hud-btn px-4 py-2">↩ Undo Last Move</button>
+        <button id="btn-victory-lobby" class="hud-btn px-4 py-2">🏠 Lobby</button>
+        <button id="btn-victory-new" class="end-turn-btn px-5 py-2">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      sendPasswordResetEmail,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      onSnapshot,
+      collection
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. FIREBASE CONFIGURATION & MULTIPLAYER STATE
+    // =========================================================================
+    const CUSTOM_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBw1Vn-D4CAAZLy89v7oTxpVct27ko0UkQ",
+      authDomain: "siege-game-db56d.firebaseapp.com",
+      projectId: "siege-game-db56d",
+      storageBucket: "siege-game-db56d.firebasestorage.app",
+      messagingSenderId: "2757970980",
+      appId: "1:2757970980:web:421754e8e5b238c8b7dcb1",
+      measurementId: "G-JGPG8Z7FCP"
+    };
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'hex-siege-live';
+
+    let fbApp = null;
+    let auth = null;
+    let db = null;
+    let currentUser = null;
+    let myProfile = null;
+    let allPlayers = [];
+    let allGames = [];
+    let unsubPlayers = null;
+    let unsubGames = null;
+    let authMode = 'signin';
+
+    // Online vs Local mode tracking
+    let gameMode = 'local'; // 'local' | 'online'
+    let activeOnlineGameId = null;
+    let activeOnlineGameMeta = null;
+    let myOnlineSide = null; // 'black' | 'red' | null
+
+    // =========================================================================
+    // 2. BOARD CONSTANTS & FLAT-TOP HEX GEOMETRY (9x9)
+    // =========================================================================
+    const COLS = 9;
+    const ROWS = 9;
+    const RIVER_ROW = 4;
+    const BRIDGE_COLS = [1, 4, 7];
+    const HEX_SIZE = 44;
+    const SQRT3 = Math.sqrt(3);
+
+    // Flat-top hex directions (0:N, 1:NE, 2:SE, 3:S, 4:SW, 5:NW)
+    const DIR_NAMES = ['N', 'NE', 'SE', 'S', 'SW', 'NW'];
+    const DIR_ANGLES = [
+      -Math.PI / 2,
+      -Math.PI / 6,
+      Math.PI / 6,
+      Math.PI / 2,
+      (5 * Math.PI) / 6,
+      (-5 * Math.PI) / 6
+    ];
+
+    // Odd-q offset neighbor deltas for flat-top hexes
+    const EVEN_COL_DIRS = [
+      [0, -1], [1, -1], [1, 0], [0, 1], [-1, 0], [-1, -1]
+    ];
+    const ODD_COL_DIRS = [
+      [0, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]
+    ];
+
+    function inBounds(c, r) {
+      return c >= 0 && c < COLS && r >= 0 && r < ROWS;
+    }
+
+    function keyOf(c, r) {
+      return `${c},${r}`;
+    }
+
+    function getNeighbor(c, r, dir) {
+      const table = (c % 2 === 0) ? EVEN_COL_DIRS : ODD_COL_DIRS;
+      const [dc, dr] = table[dir];
+      const nc = c + dc;
+      const nr = r + dr;
+      return inBounds(nc, nr) ? { c: nc, r: nr } : null;
+    }
+
+    function getNeighbors(c, r) {
+      const list = [];
+      for (let d = 0; d < 6; d++) {
+        const n = getNeighbor(c, r, d);
+        if (n) list.push({ ...n, dir: d });
+      }
+      return list;
+    }
+
+    function offsetToCube(c, r) {
+      const q = c;
+      const rr = r - ((c - (c & 1)) >> 1);
+      const s = -q - rr;
+      return { q, r: rr, s };
+    }
+
+    function hexDistance(c1, r1, c2, r2) {
+      const a = offsetToCube(c1, r1);
+      const b = offsetToCube(c2, r2);
+      return Math.max(Math.abs(a.q - b.q), Math.abs(a.r - b.r), Math.abs(a.s - b.s));
+    }
+
+    function hexToWorld(c, r) {
+      const x = HEX_SIZE * 1.5 * c;
+      const y = HEX_SIZE * SQRT3 * (r + 0.5 * (c & 1));
+      return { x, y };
+    }
+
+    function worldToHex(wx, wy) {
+      let best = null;
+      let bestDist = Infinity;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const p = hexToWorld(c, r);
+          const dx = wx - p.x;
+          const dy = wy - p.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < bestDist) {
+            bestDist = d2;
+            best = { c, r };
+          }
+        }
+      }
+      if (bestDist <= (HEX_SIZE * 0.96) * (HEX_SIZE * 0.96)) return best;
+      return null;
+    }
+
+    // =========================================================================
+    // 3. GAME STATE & INITIALIZATION
+    // =========================================================================
+    let state = null;
+    let undoStack = [];
+    let selectedUnitId = null;
+    let activeHighlights = null; // { moves: Map, attacks: Map, swaps: Map, gateAttacks: Map, castleCapture: bool }
+
+    function createInitialState() {
+      const backRowOrder = [
+        'knight', 'archer', 'knight', 'archer', 'catapult', 'archer', 'knight', 'archer', 'knight'
+      ];
+      const units = [];
+      let nextId = 1;
+
+      const addUnit = (team, type, c, r, facing) => {
+        units.push({
+          id: nextId++,
+          team,
+          type,
+          c,
+          r,
+          hp: 2, // 2 = healthy, 1 = damaged
+          facing,
+          mp: type === 'knight' ? 2 : 1,
+          movedThisTurn: false,
+          stepsTaken: 0,
+          straightDir: null,
+          isStraight: true,
+          pillagedThisTurn: false
+        });
+      };
+
+      // Black (top, facing South = 3)
+      for (let c = 0; c < COLS; c++) {
+        addUnit('black', backRowOrder[c], c, 0, 3);
+        addUnit('black', 'pikeman', c, 1, 3);
+      }
+
+      // Red (bottom, facing North = 0)
+      for (let c = 0; c < COLS; c++) {
+        addUnit('red', 'pikeman', c, 7, 0);
+        addUnit('red', backRowOrder[c], c, 8, 0);
+      }
+
+      return {
+        turn: 'black',
+        turnNumber: 1,
+        winner: null,
+        winReason: '',
+        pillaged: [], // array of "c,r" keys
+        castles: {
+          black: {
+            c: 4,
+            r: 2,
+            gateDirs: [1, 3, 5], // NE, S (front), NW
+            gates: [2, 2, 2],    // 2=healthy, 1=damaged, 0=destroyed
+            siegeTurns: 0
+          },
+          red: {
+            c: 4,
+            r: 6,
+            gateDirs: [0, 2, 4], // N (front), SE, SW
+            gates: [2, 2, 2],
+            siegeTurns: 0
+          }
+        },
+        units
+      };
+    }
+
+    function cloneState(s) {
+      return JSON.parse(JSON.stringify(s));
+    }
+
+    function pushUndo() {
+      undoStack.push(cloneState(state));
+      if (undoStack.length > 40) undoStack.shift();
+    }
+
+    function isWater(c, r) {
+      return r === RIVER_ROW && !BRIDGE_COLS.includes(c);
+    }
+
+    function isBridge(c, r) {
+      return r === RIVER_ROW && BRIDGE_COLS.includes(c);
+    }
+
+    function getCastleAt(c, r) {
+      if (state.castles.black.c === c && state.castles.black.r === r) return { team: 'black', castle: state.castles.black };
+      if (state.castles.red.c === c && state.castles.red.r === r) return { team: 'red', castle: state.castles.red };
+      return null;
+    }
+
+    function getUnitAt(c, r) {
+      return state.units.find(u => u.c === c && u.r === r) || null;
+    }
+
+    function getUnitById(id) {
+      return state.units.find(u => u.id === id) || null;
+    }
+
+    function isPillaged(c, r) {
+      return state.pillaged.includes(keyOf(c, r));
+    }
+
+    function canPillageTile(c, r) {
+      if (isWater(c, r) || isBridge(c, r)) return false;
+      if (getCastleAt(c, r)) return false;
+      return !isPillaged(c, r);
+    }
+
+    function isCastleOpen(castle) {
+      return castle.gates.every(g => g === 0);
+    }
+
+    function getGateAdjacentHex(castle, gateIdx) {
+      return getNeighbor(castle.c, castle.r, castle.gateDirs[gateIdx]);
+    }
+
+    function isGateBesieged(castleTeam, gateIdx) {
+      const castle = state.castles[castleTeam];
+      if (castle.gates[gateIdx] === 0) return true;
+      const adj = getGateAdjacentHex(castle, gateIdx);
+      if (!adj) return false;
+      const u = getUnitAt(adj.c, adj.r);
+      return !!(u && u.team !== castleTeam);
+    }
+
+    function isCastleUnderSiege(castleTeam) {
+      return [0, 1, 2].every(i => isGateBesieged(castleTeam, i));
+    }
+
+    function resetUnitsForTurn(team) {
+      for (const u of state.units) {
+        if (u.team === team) {
+          u.mp = u.type === 'knight' ? 2 : 1;
+          u.movedThisTurn = false;
+          u.stepsTaken = 0;
+          u.straightDir = null;
+          u.isStraight = true;
+          u.pillagedThisTurn = false;
+        }
+      }
+    }
+
+    function getRemainingMP(u) {
+      if (u.type !== 'knight') return u.mp;
+      // Knights get 2 MP, or 3 MP if every step taken so far was in a straight line and they haven't pillaged
+      if (u.mp > 0) return u.mp;
+      if (!u.pillagedThisTurn && u.isStraight && u.stepsTaken === 2 && u.straightDir !== null) {
+        return 1; // bonus 3rd straight-line step
+      }
+      return 0;
+    }
+
+    function isBonusStraightStep(u) {
+      return u.type === 'knight' && u.mp === 0 && !u.pillagedThisTurn && u.isStraight && u.stepsTaken === 2 && u.straightDir !== null;
+    }
+
+    function canControlCurrentTurn() {
+      if (!state || state.winner) return false;
+      if (gameMode === 'local') return true;
+      return myOnlineSide === state.turn;
+    }
+
+    // =========================================================================
+    // 4. LEGAL ACTIONS COMPUTATION
+    // =========================================================================
+    function computeUnitActions(u) {
+      const moves = new Map();       // "c,r" -> { c, r, dir }
+      const attacks = new Map();     // "c,r" -> { c, r, targetId, ranged, dir }
+      const swaps = new Map();       // "c,r" -> { c, r, partnerId, dir }
+      const gateAttacks = new Map(); // "castleKey" -> { team, gateIdx, ranged }
+      let castleCapture = null;
+
+      if (!u || u.team !== state.turn || !canControlCurrentTurn()) {
+        return { moves, attacks, swaps, gateAttacks, castleCapture };
+      }
+
+      const remMP = getRemainingMP(u);
+      if (remMP <= 0) {
+        return { moves, attacks, swaps, gateAttacks, castleCapture };
+      }
+
+      const enemyTeam = u.team === 'black' ? 'red' : 'black';
+      const enemyCastle = state.castles[enemyTeam];
+      const enemyCastleOpen = isCastleOpen(enemyCastle);
+
+      // --- CATAPULT ---
+      if (u.type === 'catapult') {
+        // 1. Move 1 hex forward only
+        const fwd = getNeighbor(u.c, u.r, u.facing);
+        if (fwd && !isWater(fwd.c, fwd.r)) {
+          const occ = getUnitAt(fwd.c, fwd.r);
+          const cas = getCastleAt(fwd.c, fwd.r);
+          if (cas && cas.team === enemyTeam && enemyCastleOpen && !occ) {
+            castleCapture = { c: fwd.c, r: fwd.r };
+          } else if (!cas && !occ) {
+            moves.set(keyOf(fwd.c, fwd.r), { c: fwd.c, r: fwd.r, dir: u.facing });
+          } else if (!cas && occ && occ.team === u.team && getRemainingMP(occ) >= 1) {
+            swaps.set(keyOf(fwd.c, fwd.r), { c: fwd.c, r: fwd.r, partnerId: occ.id, dir: u.facing });
+          }
+        }
+
+        // 2. Bombard straight ahead up to 3 hexes in facing direction
+        let curC = u.c;
+        let curR = u.r;
+        for (let dist = 1; dist <= 3; dist++) {
+          const nxt = getNeighbor(curC, curR, u.facing);
+          if (!nxt) break;
+          curC = nxt.c;
+          curR = nxt.r;
+          const occ = getUnitAt(curC, curR);
+          if (occ && occ.team === enemyTeam) {
+            attacks.set(keyOf(curC, curR), { c: curC, r: curR, targetId: occ.id, ranged: true, dir: u.facing });
+          }
+          const cas = getCastleAt(curC, curR);
+          if (cas && cas.team === enemyTeam && !enemyCastleOpen) {
+            // Which gate faces the incoming shot? Opposite of u.facing
+            const incomingGateDir = (u.facing + 3) % 6;
+            const gateIdx = enemyCastle.gateDirs.indexOf(incomingGateDir);
+            if (gateIdx !== -1 && enemyCastle.gates[gateIdx] > 0) {
+              gateAttacks.set(keyOf(curC, curR), { team: enemyTeam, gateIdx, ranged: true, catapult: true });
+            }
+          }
+        }
+        return { moves, attacks, swaps, gateAttacks, castleCapture };
+      }
+
+      // --- PIKEMAN, ARCHER, KNIGHT ---
+      const bonusOnly = isBonusStraightStep(u);
+      const allowedDirs = bonusOnly ? [u.straightDir] : [0, 1, 2, 3, 4, 5];
+
+      for (const dir of allowedDirs) {
+        const n = getNeighbor(u.c, u.r, dir);
+        if (!n) continue;
+        if (isWater(n.c, n.r)) continue;
+
+        const cas = getCastleAt(n.c, n.r);
+        const occ = getUnitAt(n.c, n.r);
+
+        if (cas) {
+          if (cas.team === enemyTeam) {
+            if (enemyCastleOpen) {
+              castleCapture = { c: n.c, r: n.r };
+            } else if (u.type !== 'archer') {
+              // Check if our current hex is adjacent to an intact gate
+              const gateDirFromCastle = (dir + 3) % 6;
+              const gateIdx = enemyCastle.gateDirs.indexOf(gateDirFromCastle);
+              if (gateIdx !== -1 && enemyCastle.gates[gateIdx] > 0) {
+                gateAttacks.set(keyOf(n.c, n.r), { team: enemyTeam, gateIdx, ranged: false, catapult: false });
+              }
+            }
+          }
+          continue;
+        }
+
+        if (!occ) {
+          moves.set(keyOf(n.c, n.r), { c: n.c, r: n.r, dir });
+        } else if (occ.team === u.team) {
+          if (getRemainingMP(occ) >= 1) {
+            swaps.set(keyOf(n.c, n.r), { c: n.c, r: n.r, partnerId: occ.id, dir });
+          }
+        } else if (occ.team === enemyTeam && u.type !== 'archer') {
+          attacks.set(keyOf(n.c, n.r), { c: n.c, r: n.r, targetId: occ.id, ranged: false, dir });
+        }
+      }
+
+      // --- ARCHER RANGED ATTACKS (1-2 hexes in any direction) ---
+      if (u.type === 'archer') {
+        for (const target of state.units) {
+          if (target.team === enemyTeam) {
+            const d = hexDistance(u.c, u.r, target.c, target.r);
+            if (d >= 1 && d <= 2) {
+              attacks.set(keyOf(target.c, target.r), { c: target.c, r: target.r, targetId: target.id, ranged: true, dir: null });
+            }
+          }
+        }
+        // Archer can also shoot an intact enemy castle gate within 2 hexes
+        if (!enemyCastleOpen && hexDistance(u.c, u.r, enemyCastle.c, enemyCastle.r) <= 2) {
+          // Pick closest intact gate (by adjacent hex distance)
+          let bestIdx = -1;
+          let bestD = Infinity;
+          for (let i = 0; i < 3; i++) {
+            if (enemyCastle.gates[i] > 0) {
+              const adj = getGateAdjacentHex(enemyCastle, i);
+              const d = adj ? hexDistance(u.c, u.r, adj.c, adj.r) : 99;
+              if (d < bestD) {
+                bestD = d;
+                bestIdx = i;
+              }
+            }
+          }
+          if (bestIdx !== -1) {
+            gateAttacks.set(keyOf(enemyCastle.c, enemyCastle.r), { team: enemyTeam, gateIdx: bestIdx, ranged: true, catapult: false });
+          }
+        }
+      }
+
+      return { moves, attacks, swaps, gateAttacks, castleCapture };
+    }
+
+    function consumeStepMP(u, dir) {
+      u.movedThisTurn = true;
+      if (u.type === 'knight') {
+        if (u.mp > 0) {
+          u.mp -= 1;
+        }
+        if (u.stepsTaken === 0) {
+          u.straightDir = dir;
+          u.isStraight = true;
+        } else if (dir !== u.straightDir) {
+          u.isStraight = false;
+        }
+        u.stepsTaken += 1;
+      } else {
+        u.mp = 0;
+      }
+    }
+
+    // =========================================================================
+    // 5. ACTION EXECUTION & VICTORY CHECKS
+    // =========================================================================
+    function checkPostActionState() {
+      // Reset siege counter if a castle is no longer under siege
+      for (const team of ['black', 'red']) {
+        if (!isCastleUnderSiege(team)) {
+          state.castles[team].siegeTurns = 0;
+        }
+      }
+
+      // Check elimination
+      const blkCount = state.units.filter(u => u.team === 'black').length;
+      const redCount = state.units.filter(u => u.team === 'red').length;
+      if (blkCount === 0 && !state.winner) {
+        declareWinner('red', 'Black has no units remaining!');
+      } else if (redCount === 0 && !state.winner) {
+        declareWinner('black', 'Red has no units remaining!');
+      }
+
+      // Check if selected unit still exists & has actions
+      const sel = getUnitById(selectedUnitId);
+      if (!sel || getRemainingMP(sel) <= 0) {
+        selectedUnitId = null;
+      }
+
+      updateHighlights();
+      updateHUD();
+      render();
+
+      // Auto-end turn in local mode if no units have remaining MP
+      if (!state.winner && gameMode === 'local') {
+        const anyReady = state.units.some(u => u.team === state.turn && getRemainingMP(u) > 0);
+        if (!anyReady) {
+          setTimeout(() => {
+            if (!state.winner && gameMode === 'local') {
+              const stillNone = !state.units.some(u => u.team === state.turn && getRemainingMP(u) > 0);
+              if (stillNone) endTurn();
+            }
+          }, 260);
+        }
+      }
+    }
+
+    function executeMove(u, destC, destR, dir) {
+      pushUndo();
+      u.c = destC;
+      u.r = destR;
+      if (dir !== null && dir !== undefined) u.facing = dir;
+      consumeStepMP(u, dir);
+      checkPostActionState();
+    }
+
+    function executeSwap(u, partner, dir) {
+      pushUndo();
+      const uc = u.c, ur = u.r;
+      u.c = partner.c;
+      u.r = partner.r;
+      partner.c = uc;
+      partner.r = ur;
+      consumeStepMP(u, dir);
+      const revDir = (dir + 3) % 6;
+      consumeStepMP(partner, revDir);
+      showToast(`Swapped ${u.type} & ${partner.type}`);
+      checkPostActionState();
+    }
+
+    function executeAttack(attacker, target, ranged, dir) {
+      pushUndo();
+      const tc = target.c;
+      const tr = target.r;
+
+      if (ranged) {
+        target.hp -= 1;
+        if (target.hp <= 0) {
+          state.units = state.units.filter(x => x.id !== target.id);
+          showToast(`${capitalize(attacker.type)} destroyed enemy ${target.type}!`);
+        } else {
+          showToast(`${capitalize(attacker.type)} damaged enemy ${target.type}!`);
+        }
+        attacker.mp = 0;
+        attacker.movedThisTurn = true;
+      } else {
+        // Melee combat
+        if (attacker.type === 'knight' && target.type === 'pikeman') {
+          // Knight vs Pikeman: 1 damage to pikeman + 1 counter-damage to knight
+          target.hp -= 1;
+          attacker.hp -= 1;
+          const targetDied = target.hp <= 0;
+          const attackerDied = attacker.hp <= 0;
+
+          if (targetDied) {
+            state.units = state.units.filter(x => x.id !== target.id);
+          }
+          if (attackerDied) {
+            state.units = state.units.filter(x => x.id !== attacker.id);
+          }
+
+          if (targetDied && attackerDied) {
+            showToast('Mutual destruction! Both Knight and Pikeman fell!');
+          } else if (targetDied && !attackerDied) {
+            attacker.c = tc;
+            attacker.r = tr;
+            consumeStepMP(attacker, dir);
+            showToast('Knight slew Pikeman but took counter-damage!');
+          } else if (!targetDied && attackerDied) {
+            showToast('Pikeman countered and killed the damaged Knight!');
+          } else {
+            consumeStepMP(attacker, dir);
+            showToast('Knight & Pikeman traded blows — both damaged!');
+          }
+        } else if (attacker.type === 'knight' && (target.type === 'archer' || target.type === 'catapult')) {
+          // Knight instant-kills Archers and Catapults
+          state.units = state.units.filter(x => x.id !== target.id);
+          attacker.c = tc;
+          attacker.r = tr;
+          consumeStepMP(attacker, dir);
+          showToast(`Knight trampled enemy ${target.type}!`);
+        } else {
+          // Standard melee (Pikeman vs anything, Knight vs Knight)
+          target.hp -= 1;
+          if (target.hp <= 0) {
+            state.units = state.units.filter(x => x.id !== target.id);
+            attacker.c = tc;
+            attacker.r = tr;
+            showToast(`${capitalize(attacker.type)} killed enemy ${target.type}!`);
+          } else {
+            showToast(`${capitalize(attacker.type)} damaged enemy ${target.type}!`);
+          }
+          consumeStepMP(attacker, dir);
+        }
+      }
+
+      checkPostActionState();
+    }
+
+    function executeGateAttack(attacker, enemyTeam, gateIdx, info) {
+      pushUndo();
+      const castle = state.castles[enemyTeam];
+      if (info.catapult) {
+        castle.gates[gateIdx] = 0;
+        showToast('Catapult shattered the castle gate!');
+      } else {
+        castle.gates[gateIdx] = Math.max(0, castle.gates[gateIdx] - 1);
+        if (castle.gates[gateIdx] === 0) {
+          showToast('Castle gate destroyed!');
+        } else {
+          showToast('Castle gate damaged!');
+        }
+      }
+
+      if (info.ranged) {
+        attacker.mp = 0;
+        attacker.movedThisTurn = true;
+      } else {
+        // Melee attack on gate uses 1 MP
+        if (attacker.type === 'knight') {
+          if (attacker.mp > 0) attacker.mp -= 1;
+          attacker.stepsTaken += 1;
+          attacker.isStraight = false;
+          attacker.movedThisTurn = true;
+        } else {
+          attacker.mp = 0;
+          attacker.movedThisTurn = true;
+        }
+      }
+
+      if (isCastleOpen(castle)) {
+        showToast(`All gates of ${enemyTeam.toUpperCase()}'s castle are destroyed! Move in to win!`);
+      }
+
+      checkPostActionState();
+    }
+
+    function executeCastleCapture(u, destC, destR) {
+      pushUndo();
+      u.c = destC;
+      u.r = destR;
+      u.mp = 0;
+      declareWinner(u.team, `${capitalize(u.team)} stormed the enemy castle!`);
+      updateHighlights();
+      updateHUD();
+      render();
+    }
+
+    function executePillage() {
+      const u = getUnitById(selectedUnitId);
+      if (!u || u.team !== state.turn || u.hp >= 2 || getRemainingMP(u) <= 0) return;
+      if (!canPillageTile(u.c, u.r)) return;
+
+      pushUndo();
+      u.hp = 2;
+      state.pillaged.push(keyOf(u.c, u.r));
+      u.movedThisTurn = true;
+      u.pillagedThisTurn = true;
+      u.isStraight = false;
+      if (u.type === 'knight') {
+        u.mp = Math.max(0, u.mp - 1);
+      } else {
+        u.mp = 0;
+      }
+      showToast(`${capitalize(u.type)} pillaged the land and healed!`);
+      checkPostActionState();
+    }
+
+    function executeRotateCatapult(newDir) {
+      const u = getUnitById(selectedUnitId);
+      if (!u || u.type !== 'catapult' || u.team !== state.turn || getRemainingMP(u) <= 0) return;
+      if (u.facing === newDir) return;
+
+      pushUndo();
+      u.facing = newDir;
+      u.mp = 0;
+      u.movedThisTurn = true;
+      showToast(`Catapult rotated to face ${DIR_NAMES[newDir]}`);
+      checkPostActionState();
+    }
+
+    async function endTurn() {
+      if (!state || state.winner || !canControlCurrentTurn()) return;
+
+      const endingTeam = state.turn;
+      const nextTeam = endingTeam === 'black' ? 'red' : 'black';
+
+      // Check siege progression on the opponent's castle
+      if (isCastleUnderSiege(nextTeam)) {
+        state.castles[nextTeam].siegeTurns += 1;
+        if (state.castles[nextTeam].siegeTurns >= 2) {
+          declareWinner(endingTeam, `${capitalize(endingTeam)} won by a 2-turn siege!`);
+        } else {
+          showToast(`${capitalize(nextTeam)}'s castle is under siege (1/2 turns)!`);
+        }
+      } else {
+        state.castles[nextTeam].siegeTurns = 0;
+      }
+
+      if (!state.winner) {
+        state.turn = nextTeam;
+        if (nextTeam === 'black') state.turnNumber += 1;
+        resetUnitsForTurn(nextTeam);
+      }
+
+      selectedUnitId = null;
+      if (gameMode === 'online') {
+        undoStack = [];
+        await saveOnlineTurn();
+      }
+
+      updateHighlights();
+      updateHUD();
+      render();
+    }
+
+    function declareWinner(team, reason) {
+      state.winner = team;
+      state.winReason = reason;
+      document.getElementById('victory-title').textContent = `${team.toUpperCase()} WINS!`;
+      document.getElementById('victory-reason').textContent = reason;
+      document.getElementById('btn-victory-undo').classList.toggle('hidden', gameMode === 'online');
+      document.getElementById('btn-victory-new').classList.toggle('hidden', gameMode === 'online');
+      document.getElementById('victory-modal').classList.remove('hidden');
+    }
+
+    function undoLastAction() {
+      if (undoStack.length === 0) return;
+      state = undoStack.pop();
+      selectedUnitId = null;
+      document.getElementById('victory-modal').classList.add('hidden');
+      updateHighlights();
+      updateHUD();
+      render();
+      showToast('Action undone');
+    }
+
+    function capitalize(s) {
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+
+    // =========================================================================
+    // 6. CANVAS CAMERA, ZOOM & PAN
+    // =========================================================================
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const boardContainer = document.getElementById('board-container');
+
+    const cam = { x: 0, y: 0, zoom: 1, minZoom: 0.45, maxZoom: 2.6 };
+    let canvasW = 800;
+    let canvasH = 600;
+
+    function getBoardBounds() {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const p = hexToWorld(c, r);
+          minX = Math.min(minX, p.x - HEX_SIZE);
+          maxX = Math.max(maxX, p.x + HEX_SIZE);
+          minY = Math.min(minY, p.y - HEX_SIZE);
+          maxY = Math.max(maxY, p.y + HEX_SIZE);
+        }
+      }
+      return { minX, maxX, minY, maxY, w: maxX - minX, h: maxY - minY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
+    }
+
+    function fitBoardToView() {
+      const b = getBoardBounds();
+      const pad = 24;
+      const zx = (canvasW - pad * 2) / b.w;
+      const zy = (canvasH - pad * 2) / b.h;
+      cam.zoom = Math.max(cam.minZoom, Math.min(1.4, Math.min(zx, zy)));
+      cam.x = b.cx;
+      cam.y = b.cy;
+      render();
+      positionFloatingWidgets();
+    }
+
+    function worldToScreen(wx, wy) {
+      return {
+        x: (wx - cam.x) * cam.zoom + canvasW / 2,
+        y: (wy - cam.y) * cam.zoom + canvasH / 2
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - canvasW / 2) / cam.zoom + cam.x,
+        y: (sy - canvasH / 2) / cam.zoom + cam.y
+      };
+    }
+
+    function resizeCanvas() {
+      const rect = boardContainer.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvasW = rect.width;
+      canvasH = rect.height;
+      canvas.width = Math.round(canvasW * dpr);
+      canvas.height = Math.round(canvasH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      render();
+      positionFloatingWidgets();
+    }
+
+    // =========================================================================
+    // 7. RENDERING ENGINE
+    // =========================================================================
+    function traceHex(cx, cy, radius) {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 3) * i;
+        const hx = cx + radius * Math.cos(angle);
+        const hy = cy + radius * Math.sin(angle);
+        if (i === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+    }
+
+    function render() {
+      if (!state) return;
+      ctx.clearRect(0, 0, canvasW, canvasH);
+
+      ctx.save();
+      ctx.translate(canvasW / 2, canvasH / 2);
+      ctx.scale(cam.zoom, cam.zoom);
+      ctx.translate(-cam.x, -cam.y);
+
+      const detailed = cam.zoom >= 1.25;
+
+      // 1. Draw Hex Tiles
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const p = hexToWorld(c, r);
+          const water = isWater(c, r);
+          const bridge = isBridge(c, r);
+          const pillaged = isPillaged(c, r);
+
+          traceHex(p.x, p.y, HEX_SIZE - 0.5);
+
+          if (water) {
+            ctx.fillStyle = '#1e5b88';
+          } else if (bridge) {
+            ctx.fillStyle = '#7c5333';
+          } else if (pillaged) {
+            ctx.fillStyle = '#7d7267';
+          } else {
+            ctx.fillStyle = '#4e7f48';
+          }
+          ctx.fill();
+
+          // Detailed zoomed-in terrain texture
+          if (detailed) {
+            ctx.save();
+            ctx.clip();
+            if (water) {
+              ctx.strokeStyle = 'rgba(147, 197, 253, 0.32)';
+              ctx.lineWidth = 1.5;
+              for (let wy = -18; wy <= 18; wy += 12) {
+                ctx.beginPath();
+                ctx.moveTo(p.x - 20, p.y + wy);
+                ctx.quadraticCurveTo(p.x - 8, p.y + wy - 3, p.x, p.y + wy);
+                ctx.quadraticCurveTo(p.x + 10, p.y + wy + 3, p.x + 20, p.y + wy);
+                ctx.stroke();
+              }
+            } else if (bridge) {
+              ctx.strokeStyle = '#4a2f1a';
+              ctx.lineWidth = 2;
+              for (let by = -22; by <= 22; by += 9) {
+                ctx.beginPath();
+                ctx.moveTo(p.x - 24, p.y + by);
+                ctx.lineTo(p.x + 24, p.y + by);
+                ctx.stroke();
+              }
+            } else if (pillaged) {
+              ctx.fillStyle = 'rgba(30, 24, 20, 0.25)';
+              ctx.beginPath();
+              ctx.arc(p.x - 10, p.y + 6, 7, 0, Math.PI * 2);
+              ctx.arc(p.x + 12, p.y - 8, 5, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.strokeStyle = 'rgba(22, 56, 20, 0.24)';
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.moveTo(p.x - 12, p.y + 10);
+              ctx.lineTo(p.x - 10, p.y + 4);
+              ctx.moveTo(p.x + 10, p.y - 6);
+              ctx.lineTo(p.x + 12, p.y - 12);
+              ctx.stroke();
+            }
+            ctx.restore();
+          } else if (bridge) {
+            // Simple bridge planks zoomed out
+            ctx.strokeStyle = '#4a2f1a';
+            ctx.lineWidth = 1.6;
+            for (let by = -14; by <= 14; by += 10) {
+              ctx.beginPath();
+              ctx.moveTo(p.x - 18, p.y + by);
+              ctx.lineTo(p.x + 18, p.y + by);
+              ctx.stroke();
+            }
+          }
+
+          // Bold hex grid outline
+          traceHex(p.x, p.y, HEX_SIZE - 0.5);
+          ctx.strokeStyle = water ? '#153e5e' : '#263a24';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+        }
+      }
+
+      // 2. Draw Action Highlights
+      const sel = getUnitById(selectedUnitId);
+      if (sel && activeHighlights) {
+        // Catapult firing corridor preview
+        if (sel.type === 'catapult' && getRemainingMP(sel) > 0) {
+          let cc = sel.c, cr = sel.r;
+          const p0 = hexToWorld(cc, cr);
+          let endP = p0;
+          for (let d = 1; d <= 3; d++) {
+            const nxt = getNeighbor(cc, cr, sel.facing);
+            if (!nxt) break;
+            cc = nxt.c;
+            cr = nxt.r;
+            endP = hexToWorld(cc, cr);
+          }
+          if (endP !== p0) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(243, 198, 79, 0.6)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([7, 6]);
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(endP.x, endP.y);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Move tiles (soft emerald)
+        for (const m of activeHighlights.moves.values()) {
+          const p = hexToWorld(m.c, m.r);
+          traceHex(p.x, p.y, HEX_SIZE - 3);
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.34)';
+          ctx.fill();
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+
+        // Swap tiles (cyan)
+        for (const sw of activeHighlights.swaps.values()) {
+          const p = hexToWorld(sw.c, sw.r);
+          traceHex(p.x, p.y, HEX_SIZE - 3);
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.32)';
+          ctx.fill();
+          ctx.strokeStyle = '#22d3ee';
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+        }
+
+        // Attack tiles (crimson)
+        for (const atk of activeHighlights.attacks.values()) {
+          const p = hexToWorld(atk.c, atk.r);
+          traceHex(p.x, p.y, HEX_SIZE - 3);
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.42)';
+          ctx.fill();
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+
+        // Gate attack highlight
+        for (const k of activeHighlights.gateAttacks.keys()) {
+          const [c, r] = k.split(',').map(Number);
+          const p = hexToWorld(c, r);
+          traceHex(p.x, p.y, HEX_SIZE - 2);
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.42)';
+          ctx.fill();
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 3.5;
+          ctx.stroke();
+        }
+
+        // Open castle capture highlight
+        if (activeHighlights.castleCapture) {
+          const p = hexToWorld(activeHighlights.castleCapture.c, activeHighlights.castleCapture.r);
+          traceHex(p.x, p.y, HEX_SIZE - 2);
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.45)';
+          ctx.fill();
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+        }
+      }
+
+      // 3. Draw Castles & Gates
+      drawCastle('black', state.castles.black);
+      drawCastle('red', state.castles.red);
+
+      // 4. Draw Units
+      for (const u of state.units) {
+        drawUnit(u, u.id === selectedUnitId);
+      }
+
+      // 5. Draw Swap badges on top of friendly swappable units
+      if (sel && activeHighlights) {
+        for (const sw of activeHighlights.swaps.values()) {
+          const p = hexToWorld(sw.c, sw.r);
+          ctx.save();
+          ctx.fillStyle = '#0891b2';
+          ctx.strokeStyle = '#ecfeff';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(p.x + 17, p.y - 17, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('⇄', p.x + 17, p.y - 16.5);
+          ctx.restore();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function drawCastle(team, castle) {
+      const p = hexToWorld(castle.c, castle.r);
+      const isBlack = team === 'black';
+      const open = isCastleOpen(castle);
+
+      // Castle base hex fill
+      traceHex(p.x, p.y, HEX_SIZE - 2);
+      ctx.fillStyle = isBlack ? '#27272a' : '#7f1d1d';
+      ctx.fill();
+      ctx.strokeStyle = open ? '#fde047' : '#f3c64f';
+      ctx.lineWidth = open ? 3.5 : 2.5;
+      ctx.stroke();
+
+      // Inner keep silhouette
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.fillStyle = isBlack ? '#18181b' : '#450a0a';
+      ctx.strokeStyle = '#f3c64f';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.rect(-14, -12, 28, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      // Battlements
+      ctx.fillStyle = '#f3c64f';
+      ctx.fillRect(-15, -16, 7, 5);
+      ctx.fillRect(-3.5, -16, 7, 5);
+      ctx.fillRect(8, -16, 7, 5);
+
+      // Open label or crown
+      if (open) {
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 9px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('OPEN', 0, 2);
+      } else {
+        ctx.fillStyle = '#f3c64f';
+        ctx.beginPath();
+        ctx.arc(0, 2, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Draw 3 alternating gates on the outer hex edges
+      for (let i = 0; i < 3; i++) {
+        const dir = castle.gateDirs[i];
+        const hp = castle.gates[i];
+        const angle = DIR_ANGLES[dir];
+        const dist = HEX_SIZE * 0.82;
+        const gx = p.x + Math.cos(angle) * dist;
+        const gy = p.y + Math.sin(angle) * dist;
+
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(angle + Math.PI / 2);
+
+        if (hp === 2) {
+          ctx.fillStyle = '#f3c64f';
+          ctx.strokeStyle = '#18181b';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(-10, -4, 20, 8);
+          ctx.strokeRect(-10, -4, 20, 8);
+        } else if (hp === 1) {
+          ctx.fillStyle = '#f97316';
+          ctx.strokeStyle = '#18181b';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(-10, -4, 20, 8);
+          ctx.strokeRect(-10, -4, 20, 8);
+          // Crack line
+          ctx.strokeStyle = '#18181b';
+          ctx.beginPath();
+          ctx.moveTo(-2, -4);
+          ctx.lineTo(2, 0);
+          ctx.lineTo(-1, 4);
+          ctx.stroke();
+        } else {
+          // Destroyed gate: dark breach with red X
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(-6, -5);
+          ctx.lineTo(6, 5);
+          ctx.moveTo(6, -5);
+          ctx.lineTo(-6, 5);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawUnit(u, isSelected) {
+      const p = hexToWorld(u.c, u.r);
+      const isBlack = u.team === 'black';
+      const damaged = u.hp === 1;
+      const exhausted = (u.team === state.turn && getRemainingMP(u) <= 0);
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      if (exhausted) ctx.globalAlpha = 0.62;
+
+      // Selection halo
+      if (isSelected) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 27, 0, Math.PI * 2);
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+      }
+
+      // Unit disc
+      ctx.beginPath();
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      if (isBlack) {
+        ctx.fillStyle = damaged ? '#52525b' : '#18181b';
+      } else {
+        ctx.fillStyle = damaged ? '#dc2626' : '#881313';
+      }
+      ctx.fill();
+      ctx.strokeStyle = damaged ? '#fca5a5' : '#f3c64f';
+      ctx.lineWidth = damaged ? 2.5 : 2.2;
+      ctx.stroke();
+
+      // Gold unit icon
+      ctx.fillStyle = '#f3c64f';
+      ctx.strokeStyle = '#f3c64f';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (u.type === 'pikeman') {
+        // Single spear tip + bit of handle pointing up
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 14);
+        ctx.lineTo(0, -4);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, -15);
+        ctx.lineTo(6, -3);
+        ctx.lineTo(0, -6);
+        ctx.lineTo(-6, -3);
+        ctx.closePath();
+        ctx.fill();
+      } else if (u.type === 'archer') {
+        // Bow and arrow
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(-3, 0, 11, -Math.PI * 0.42, Math.PI * 0.42);
+        ctx.stroke();
+        // Bowstring
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-0.5, -10.5);
+        ctx.lineTo(-6, 0);
+        ctx.lineTo(-0.5, 10.5);
+        ctx.stroke();
+        // Arrow
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-9, 0);
+        ctx.lineTo(12, 0);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(13, 0);
+        ctx.lineTo(7, -4);
+        ctx.lineTo(7, 4);
+        ctx.closePath();
+        ctx.fill();
+      } else if (u.type === 'knight') {
+        // Recognizable chess-knight horse head in profile
+        ctx.beginPath();
+        ctx.moveTo(-8, 12);
+        ctx.lineTo(9, 12);
+        ctx.lineTo(9, 9);
+        ctx.quadraticCurveTo(6, 5, 7, -2);
+        ctx.quadraticCurveTo(8, -10, 1, -13);
+        ctx.lineTo(-1, -16); // upright ear
+        ctx.lineTo(-3, -12);
+        ctx.lineTo(-6, -10);
+        ctx.lineTo(-11, -3); // sloped snout
+        ctx.lineTo(-9, 0);
+        ctx.lineTo(-4, -1); // jaw
+        ctx.quadraticCurveTo(-2, 3, -6, 9);
+        ctx.lineTo(-8, 9);
+        ctx.closePath();
+        ctx.fill();
+        // Eye cutout
+        ctx.fillStyle = isBlack ? '#18181b' : '#881313';
+        ctx.beginPath();
+        ctx.arc(-4.2, -7.2, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (u.type === 'catapult') {
+        // Top-down catapult rotated to facing direction
+        ctx.save();
+        ctx.rotate(DIR_ANGLES[u.facing] + Math.PI / 2);
+        // 4 wheels
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(-12, -9, 4, 7);
+        ctx.fillRect(8, -9, 4, 7);
+        ctx.fillRect(-12, 3, 4, 7);
+        ctx.fillRect(8, 3, 4, 7);
+        // Carriage frame
+        ctx.strokeStyle = '#f3c64f';
+        ctx.lineWidth = 2.2;
+        ctx.strokeRect(-8, -10, 16, 20);
+        // Throwing arm & boulder
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(0, 8);
+        ctx.lineTo(0, -13);
+        ctx.stroke();
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(0, -12, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Damaged badge (crack)
+      if (damaged) {
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(-16, -15, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('!', -16, -14.5);
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 8. FLOATING NON-BLOCKING WIDGETS & HUD
+    // =========================================================================
+    const pillageWidget = document.getElementById('pillage-widget');
+    const compassWidget = document.getElementById('compass-widget');
+
+    function updateHighlights() {
+      const sel = getUnitById(selectedUnitId);
+      activeHighlights = sel ? computeUnitActions(sel) : null;
+      positionFloatingWidgets();
+      updateUnitInfoBar();
+    }
+
+    function positionFloatingWidgets() {
+      pillageWidget.classList.add('hidden');
+      compassWidget.classList.add('hidden');
+
+      const sel = getUnitById(selectedUnitId);
+      if (!sel || sel.team !== state.turn || !canControlCurrentTurn() || getRemainingMP(sel) <= 0) {
+        return;
+      }
+
+      const p = hexToWorld(sel.c, sel.r);
+      const sp = worldToScreen(p.x, p.y);
+      const offsetDist = Math.max(76, HEX_SIZE * cam.zoom * 1.95);
+
+      // Pillage button for damaged unit on pillageable land
+      if (sel.hp === 1 && canPillageTile(sel.c, sel.r)) {
+        pillageWidget.classList.remove('hidden');
+        // Place cleanly to the right or left so it never blocks adjacent hexes
+        const w = 132, h = 34;
+        let left = sp.x + offsetDist;
+        if (left + w > canvasW - 12) left = sp.x - offsetDist - w;
+        left = Math.max(10, Math.min(canvasW - w - 10, left));
+        let top = Math.max(10, Math.min(canvasH - h - 10, sp.y - h / 2));
+        pillageWidget.style.left = `${left}px`;
+        pillageWidget.style.top = `${top}px`;
+      }
+
+      // Hex Compass for Catapult
+      if (sel.type === 'catapult') {
+        compassWidget.classList.remove('hidden');
+        const size = 112;
+        let left = sp.x - offsetDist - size;
+        if (left < 12) left = sp.x + offsetDist;
+        left = Math.max(10, Math.min(canvasW - size - 10, left));
+        let top = Math.max(10, Math.min(canvasH - size - 10, sp.y - size / 2));
+        compassWidget.style.left = `${left}px`;
+        compassWidget.style.top = `${top}px`;
+
+        compassWidget.querySelectorAll('.compass-dir-btn').forEach(btn => {
+          const d = Number(btn.dataset.dir);
+          btn.classList.toggle('active-dir', d === sel.facing);
+          btn.disabled = (d === sel.facing);
+        });
+      }
+    }
+
+    function updateUnitInfoBar() {
+      const bar = document.getElementById('unit-info-bar');
+      const sel = getUnitById(selectedUnitId);
+      if (!sel) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      const rem = getRemainingMP(sel);
+      document.getElementById('unit-info-title').textContent = `${capitalize(sel.team)} ${capitalize(sel.type)}`;
+      const hpEl = document.getElementById('unit-info-hp');
+      hpEl.textContent = sel.hp === 2 ? 'Healthy' : 'Damaged';
+      hpEl.className = sel.hp === 2
+        ? 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-900/80 text-emerald-200'
+        : 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-900/80 text-rose-200';
+
+      let desc = `MP left: ${rem}`;
+      if (sel.type === 'knight' && isBonusStraightStep(sel)) {
+        desc += ' (Bonus straight-line step!)';
+      } else if (sel.type === 'catapult') {
+        desc += ` • Facing ${DIR_NAMES[sel.facing]} (fires up to 3 hexes ahead)`;
+      } else if (sel.type === 'archer') {
+        desc += ' • Fires up to 2 hexes in any direction';
+      }
+      document.getElementById('unit-info-desc').textContent = desc;
+    }
+
+    function updateHUD() {
+      if (!state) return;
+
+      const isBlack = state.turn === 'black';
+      const dot = document.getElementById('turn-dot');
+      const label = document.getElementById('turn-label');
+
+      dot.style.backgroundColor = isBlack ? '#18181b' : '#b91c1c';
+      if (gameMode === 'online') {
+        const myTurn = myOnlineSide === state.turn;
+        label.textContent = myTurn ? `YOUR TURN (${state.turn.toUpperCase()})` : `OPPONENT'S TURN (${state.turn.toUpperCase()})`;
+      } else {
+        label.textContent = `${state.turn.toUpperCase()}'S TURN`;
+      }
+
+      const readyCount = state.units.filter(u => u.team === state.turn && getRemainingMP(u) > 0).length;
+      const readyPill = document.getElementById('ready-pill');
+      readyPill.textContent = `${readyCount} Ready`;
+
+      // Gate dots for both castles
+      const renderGateDots = (team, dotsId, siegeId) => {
+        const castle = state.castles[team];
+        const dotsEl = document.getElementById(dotsId);
+        dotsEl.innerHTML = castle.gates.map(g => {
+          const color = g === 2 ? '#f3c64f' : g === 1 ? '#f97316' : '#ef4444';
+          const shape = g === 0 ? '✕' : '●';
+          return `<span style="color:${color}; font-size:10px; font-weight:800;">${shape}</span>`;
+        }).join('');
+        const siegeEl = document.getElementById(siegeId);
+        if (castle.siegeTurns > 0) {
+          siegeEl.textContent = `SIEGE ${castle.siegeTurns}/2`;
+          siegeEl.classList.remove('hidden');
+        } else {
+          siegeEl.classList.add('hidden');
+        }
+      };
+
+      renderGateDots('black', 'black-gates-dots', 'black-siege-tag');
+      renderGateDots('red', 'red-gates-dots', 'red-siege-tag');
+
+      document.getElementById('btn-undo').disabled = undoStack.length === 0;
+      const endBtn = document.getElementById('btn-end-turn');
+      endBtn.textContent = gameMode === 'online' ? 'Submit Turn ▶' : 'End Turn ▶';
+      endBtn.disabled = !canControlCurrentTurn();
+      document.getElementById('btn-reset').classList.toggle('hidden', gameMode === 'online');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2500);
+    }
+
+    // =========================================================================
+    // 9. POINTER / TOUCH INTERACTION (PAN, PINCH-ZOOM, TAP)
+    // =========================================================================
+    const activePointers = new Map();
+    let dragStart = null;
+    let didDrag = false;
+    let pinchStartDist = 0;
+    let pinchStartZoom = 1;
+
+    function handleBoardTap(clientX, clientY) {
+      if (!state || state.winner) return;
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      const w = screenToWorld(sx, sy);
+      const hex = worldToHex(w.x, w.y);
+
+      if (!hex) {
+        selectedUnitId = null;
+        updateHighlights();
+        render();
+        return;
+      }
+
+      const k = keyOf(hex.c, hex.r);
+      const sel = getUnitById(selectedUnitId);
+
+      // If a unit is selected, check if tapping a highlighted action
+      if (sel && activeHighlights && canControlCurrentTurn()) {
+        if (activeHighlights.castleCapture && activeHighlights.castleCapture.c === hex.c && activeHighlights.castleCapture.r === hex.r) {
+          executeCastleCapture(sel, hex.c, hex.r);
+          return;
+        }
+        if (activeHighlights.gateAttacks.has(k)) {
+          const info = activeHighlights.gateAttacks.get(k);
+          executeGateAttack(sel, info.team, info.gateIdx, info);
+          return;
+        }
+        if (activeHighlights.attacks.has(k)) {
+          const atk = activeHighlights.attacks.get(k);
+          const target = getUnitById(atk.targetId);
+          if (target) {
+            executeAttack(sel, target, atk.ranged, atk.dir);
+            return;
+          }
+        }
+        if (activeHighlights.swaps.has(k)) {
+          const sw = activeHighlights.swaps.get(k);
+          const partner = getUnitById(sw.partnerId);
+          if (partner) {
+            executeSwap(sel, partner, sw.dir);
+            return;
+          }
+        }
+        if (activeHighlights.moves.has(k)) {
+          const mv = activeHighlights.moves.get(k);
+          executeMove(sel, mv.c, mv.r, mv.dir);
+          return;
+        }
+      }
+
+      // Otherwise, select a unit on this hex
+      const u = getUnitAt(hex.c, hex.r);
+      if (u && u.team === state.turn && canControlCurrentTurn()) {
+        if (selectedUnitId === u.id) {
+          selectedUnitId = null;
+        } else {
+          selectedUnitId = u.id;
+        }
+      } else {
+        selectedUnitId = null;
+      }
+
+      updateHighlights();
+      render();
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      canvas.setPointerCapture(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 1) {
+        dragStart = { x: e.clientX, y: e.clientY, camX: cam.x, camY: cam.y };
+        didDrag = false;
+      } else if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        pinchStartZoom = cam.zoom;
+        didDrag = true;
+      }
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        if (pinchStartDist > 0) {
+          cam.zoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, pinchStartZoom * (dist / pinchStartDist)));
+          render();
+          positionFloatingWidgets();
+        }
+      } else if (activePointers.size === 1 && dragStart) {
+        const dx = e.clientX - dragStart.x;
+        const dy = e.clientY - dragStart.y;
+        if (Math.hypot(dx, dy) > 6) didDrag = true;
+        if (didDrag) {
+          cam.x = dragStart.camX - dx / cam.zoom;
+          cam.y = dragStart.camY - dy / cam.zoom;
+          render();
+          positionFloatingWidgets();
+        }
+      }
+    });
+
+    const endPointer = e => {
+      const wasSingle = activePointers.size === 1;
+      activePointers.delete(e.pointerId);
+      if (wasSingle && !didDrag) {
+        handleBoardTap(e.clientX, e.clientY);
+      }
+      if (activePointers.size === 0) {
+        dragStart = null;
+        didDrag = false;
+      }
+    };
+
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      cam.zoom = Math.max(cam.minZoom, Math.min(cam.maxZoom, cam.zoom * factor));
+      render();
+      positionFloatingWidgets();
+    }, { passive: false });
+
+    // =========================================================================
+    // 10. MULTIPLAYER LOBBY & FIRESTORE SYNC
+    // =========================================================================
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isSignup = mode === 'signup';
+      document.getElementById('tab-signin').className = isSignup ? 'hud-btn px-3.5 py-1.5 text-xs' : 'end-turn-btn px-3.5 py-1.5 text-xs';
+      document.getElementById('tab-signup').className = isSignup ? 'end-turn-btn px-3.5 py-1.5 text-xs' : 'hud-btn px-3.5 py-1.5 text-xs';
+      document.getElementById('auth-name-field').classList.toggle('hidden', !isSignup);
+      document.getElementById('btn-email-submit').textContent = isSignup ? 'Create Account' : 'Sign In';
+      document.getElementById('email-auth-error').classList.add('hidden');
+      document.getElementById('email-auth-info').classList.add('hidden');
+    }
+
+    function friendlyAuthError(err) {
+      const code = err && err.code ? err.code : '';
+      if (code === 'auth/email-already-in-use') return 'An account with this email already exists. Try signing in instead.';
+      if (code === 'auth/invalid-email') return 'Please enter a valid email address.';
+      if (code === 'auth/weak-password') return 'Password must be at least 6 characters.';
+      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+        return 'Incorrect email or password. Please try again.';
+      }
+      if (code === 'auth/popup-closed-by-user') return 'Google sign-in window was closed before finishing.';
+      if (code === 'auth/unauthorized-domain') return 'This preview/site domain needs to be added to Firebase Authorized Domains (works once published on Cloudflare!).';
+      if (code === 'auth/too-many-requests') return 'Too many attempts. Please wait a minute and try again.';
+      return err && err.message ? err.message : 'Authentication failed. Please try again.';
+    }
+
+    function showLobbySignedOut() {
+      document.getElementById('auth-loading').classList.add('hidden');
+      document.getElementById('email-auth-wrap').classList.remove('hidden');
+      document.getElementById('profile-form-wrap').classList.add('hidden');
+      document.getElementById('profile-summary-wrap').classList.add('hidden');
+      document.getElementById('lobby-games-section').classList.add('hidden');
+      document.getElementById('lobby-players-section').classList.add('hidden');
+    }
+
+    function showLobbySignedIn() {
+      document.getElementById('auth-loading').classList.add('hidden');
+      document.getElementById('email-auth-wrap').classList.add('hidden');
+      document.getElementById('profile-form-wrap').classList.add('hidden');
+      document.getElementById('profile-summary-wrap').classList.remove('hidden');
+      document.getElementById('lobby-games-section').classList.remove('hidden');
+      document.getElementById('lobby-players-section').classList.remove('hidden');
+
+      const name = myProfile?.displayName || currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Player');
+      const email = myProfile?.email || currentUser.email || '';
+      document.getElementById('summary-name').textContent = name;
+      document.getElementById('summary-email').textContent = email ? `(${email})` : '';
+      document.getElementById('summary-uid').textContent = currentUser.uid;
+    }
+
+    function formatTimeAgo(ts) {
+      if (!ts) return 'just now';
+      const diff = Math.max(0, Date.now() - ts);
+      const mins = Math.floor(diff / 60000);
+      if (mins < 1) return 'just now';
+      if (mins < 60) return `${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs}h ago`;
+      return `${Math.floor(hrs / 24)}d ago`;
+    }
+
+    function renderLobbyGames() {
+      if (!currentUser) return;
+      const listEl = document.getElementById('active-games-list');
+      const myGames = allGames
+        .filter(g => g.blackUid === currentUser.uid || g.redUid === currentUser.uid)
+        .sort((a, b) => {
+          const aMyTurn = !a.winner && ((a.turn === 'black' && a.blackUid === currentUser.uid) || (a.turn === 'red' && a.redUid === currentUser.uid));
+          const bMyTurn = !b.winner && ((b.turn === 'black' && b.blackUid === currentUser.uid) || (b.turn === 'red' && b.redUid === currentUser.uid));
+          if (aMyTurn !== bMyTurn) return aMyTurn ? -1 : 1;
+          return (b.updatedAt || 0) - (a.updatedAt || 0);
+        });
+
+      const activeCount = myGames.filter(g => !g.winner).length;
+      document.getElementById('games-count-badge').textContent = `${activeCount} Active`;
+
+      if (myGames.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-zinc-400">No active games yet. Challenge a player below to start one!</p>';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      for (const g of myGames) {
+        const mySide = g.blackUid === currentUser.uid ? 'black' : 'red';
+        const oppName = mySide === 'black' ? g.redName : g.blackName;
+        const isMyTurn = !g.winner && g.turn === mySide;
+
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#111714] border ' +
+          (isMyTurn ? 'border-emerald-500/60' : 'border-amber-500/20');
+
+        const statusBadge = g.winner
+          ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-900/60 text-amber-200">👑 ${g.winner.toUpperCase()} WON</span>`
+          : isMyTurn
+            ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-900/80 text-emerald-200">🟢 YOUR TURN</span>`
+            : `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">⏳ Waiting on ${oppName}</span>`;
+
+        row.innerHTML = `
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-bold text-sm text-amber-100">vs ${oppName}</span>
+              ${statusBadge}
+            </div>
+            <div class="text-[11px] text-zinc-400">
+              You are <strong class="text-zinc-200">${mySide.toUpperCase()}</strong> • Turn ${g.turnNumber || 1} • Updated ${formatTimeAgo(g.updatedAt)}
+            </div>
+          </div>
+          <button class="${isMyTurn ? 'end-turn-btn' : 'hud-btn'} px-3 py-1.5 text-xs">
+            ${g.winner ? 'View Board' : isMyTurn ? 'Play Turn ▶' : 'Open Board'}
+          </button>
+        `;
+        row.querySelector('button').addEventListener('click', () => openOnlineGame(g));
+        listEl.appendChild(row);
+      }
+    }
+
+    function renderPlayersDirectory() {
+      if (!currentUser) return;
+      const listEl = document.getElementById('players-directory-list');
+      const search = (document.getElementById('input-player-search').value || '').trim().toLowerCase();
+
+      const others = allPlayers.filter(p => {
+        if (p.uid === currentUser.uid) return false;
+        if (!search) return true;
+        return (p.displayName || '').toLowerCase().includes(search) || (p.email || '').toLowerCase().includes(search);
+      });
+
+      if (others.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-zinc-400 col-span-full">No other players found yet. Share your game link so friends can sign up!</p>';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      for (const p of others) {
+        const card = document.createElement('div');
+        card.className = 'flex items-center justify-between gap-2 p-3 rounded-xl bg-[#111714] border border-amber-500/20';
+        card.innerHTML = `
+          <div class="min-w-0">
+            <div class="font-semibold text-sm text-amber-100 truncate">${p.displayName || 'Player'}</div>
+            <div class="text-[11px] text-zinc-400 truncate">${p.email || ''}</div>
+          </div>
+          <button class="hud-btn px-3 py-1.5 text-xs shrink-0">⚔️ Challenge</button>
+        `;
+        card.querySelector('button').addEventListener('click', () => startOnlineMatchWith(p));
+        listEl.appendChild(card);
+      }
+    }
+
+    async function startOnlineMatchWith(opponent) {
+      if (!currentUser || !db) return;
+      try {
+        const myName = myProfile?.displayName || currentUser.displayName || 'Player';
+        const initial = createInitialState();
+        const gamesRef = collection(db, 'artifacts', appId, 'public', 'data', 'games');
+        const docRef = await addDoc(gamesRef, {
+          blackUid: currentUser.uid,
+          blackName: myName,
+          redUid: opponent.uid,
+          redName: opponent.displayName || 'Opponent',
+          turn: initial.turn,
+          turnNumber: initial.turnNumber,
+          winner: null,
+          stateJson: JSON.stringify(initial),
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        });
+        openOnlineGame({
+          id: docRef.id,
+          blackUid: currentUser.uid,
+          blackName: myName,
+          redUid: opponent.uid,
+          redName: opponent.displayName || 'Opponent',
+          turn: initial.turn,
+          turnNumber: initial.turnNumber,
+          winner: null,
+          stateJson: JSON.stringify(initial)
+        });
+      } catch (err) {
+        showToast('Could not create game: ' + (err.message || err));
+      }
+    }
+
+    function openOnlineGame(gameDoc) {
+      gameMode = 'online';
+      activeOnlineGameId = gameDoc.id;
+      activeOnlineGameMeta = gameDoc;
+      myOnlineSide = gameDoc.blackUid === currentUser.uid ? 'black' : 'red';
+      state = JSON.parse(gameDoc.stateJson);
+      undoStack = [];
+      selectedUnitId = null;
+
+      document.getElementById('lobby-screen').classList.add('hidden');
+      document.getElementById('victory-modal').classList.add('hidden');
+      resizeCanvas();
+      fitBoardToView();
+      updateHighlights();
+      updateHUD();
+      render();
+      if (state.winner) {
+        declareWinner(state.winner, state.winReason || 'Match complete');
+      }
+    }
+
+    async function saveOnlineTurn() {
+      if (!db || !activeOnlineGameId) return;
+      try {
+        const gameRef = doc(db, 'artifacts', appId, 'public', 'data', 'games', activeOnlineGameId);
+        await updateDoc(gameRef, {
+          turn: state.turn,
+          turnNumber: state.turnNumber,
+          winner: state.winner || null,
+          stateJson: JSON.stringify(state),
+          updatedAt: Date.now()
+        });
+        showToast('Turn saved to cloud!');
+      } catch (err) {
+        showToast('Error saving turn: ' + (err.message || err));
+      }
+    }
+
+    function subscribeToLobbyData() {
+      if (!db || !currentUser) return;
+      if (unsubPlayers) unsubPlayers();
+      if (unsubGames) unsubGames();
+
+      const playersCol = collection(db, 'artifacts', appId, 'public', 'data', 'players');
+      unsubPlayers = onSnapshot(playersCol, snap => {
+        allPlayers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        myProfile = allPlayers.find(p => p.uid === currentUser.uid) || myProfile;
+        showLobbySignedIn();
+        renderPlayersDirectory();
+      }, err => {
+        console.error('Players sync error:', err);
+      });
+
+      const gamesCol = collection(db, 'artifacts', appId, 'public', 'data', 'games');
+      unsubGames = onSnapshot(gamesCol, snap => {
+        allGames = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderLobbyGames();
+
+        // Live-update open online board when opponent submits a turn
+        if (gameMode === 'online' && activeOnlineGameId) {
+          const updated = allGames.find(g => g.id === activeOnlineGameId);
+          if (updated && updated.updatedAt !== activeOnlineGameMeta?.updatedAt) {
+            const incoming = JSON.parse(updated.stateJson);
+            if (incoming.turn !== state.turn || incoming.turnNumber !== state.turnNumber || incoming.winner !== state.winner) {
+              activeOnlineGameMeta = updated;
+              state = incoming;
+              undoStack = [];
+              selectedUnitId = null;
+              updateHighlights();
+              updateHUD();
+              render();
+              if (state.winner) declareWinner(state.winner, state.winReason || 'Match complete');
+            }
+          }
+        }
+      }, err => {
+        console.error('Games sync error:', err);
+      });
+    }
+
+    function initFirebase() {
+      try {
+        const cfg = typeof __firebase_config !== 'undefined'
+          ? JSON.parse(__firebase_config)
+          : CUSTOM_FIREBASE_CONFIG;
+
+        fbApp = initializeApp(cfg);
+        auth = getAuth(fbApp);
+        db = getFirestore(fbApp);
+
+        onAuthStateChanged(auth, async user => {
+          currentUser = user;
+          if (user) {
+            // Ensure player record exists in directory
+            try {
+              const fallbackName = user.displayName || (user.email ? user.email.split('@')[0] : 'Player');
+              const playerRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', user.uid);
+              await setDoc(playerRef, {
+                uid: user.uid,
+                displayName: fallbackName,
+                email: (user.email || '').toLowerCase(),
+                updatedAt: Date.now()
+              }, { merge: true });
+            } catch (e) {
+              console.error('Profile sync error:', e);
+            }
+            showLobbySignedIn();
+            subscribeToLobbyData();
+          } else {
+            if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
+            if (unsubGames) { unsubGames(); unsubGames = null; }
+            myProfile = null;
+            showLobbySignedOut();
+          }
+        });
+      } catch (err) {
+        console.error('Firebase init failed:', err);
+        showLobbySignedOut();
+      }
+    }
+
+    // =========================================================================
+    // 11. UI EVENT LISTENERS & STARTUP
+    // =========================================================================
+    function startLocalGame() {
+      gameMode = 'local';
+      activeOnlineGameId = null;
+      activeOnlineGameMeta = null;
+      myOnlineSide = null;
+      state = createInitialState();
+      undoStack = [];
+      selectedUnitId = null;
+
+      document.getElementById('lobby-screen').classList.add('hidden');
+      document.getElementById('victory-modal').classList.add('hidden');
+      resizeCanvas();
+      fitBoardToView();
+      updateHighlights();
+      updateHUD();
+      render();
+    }
+
+    // Lobby buttons
+    document.getElementById('btn-lobby-local').addEventListener('click', startLocalGame);
+    document.getElementById('btn-lobby-rules').addEventListener('click', () => {
+      document.getElementById('rules-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-open-lobby').addEventListener('click', () => {
+      document.getElementById('lobby-screen').classList.remove('hidden');
+    });
+
+    // Auth tabs & Google/Email Sign-in
+    document.getElementById('tab-signin').addEventListener('click', () => setAuthMode('signin'));
+    document.getElementById('tab-signup').addEventListener('click', () => setAuthMode('signup'));
+
+    document.getElementById('btn-google-signin').addEventListener('click', async () => {
+      if (!auth || !db) return;
+      const errEl = document.getElementById('email-auth-error');
+      const infoEl = document.getElementById('email-auth-info');
+      errEl.classList.add('hidden');
+      infoEl.classList.add('hidden');
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        errEl.textContent = friendlyAuthError(err);
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btn-email-submit').addEventListener('click', async () => {
+      if (!auth || !db) return;
+      const email = document.getElementById('auth-email').value.trim();
+      const pass = document.getElementById('auth-password').value;
+      const name = document.getElementById('auth-display-name').value.trim();
+      const errEl = document.getElementById('email-auth-error');
+      const infoEl = document.getElementById('email-auth-info');
+      errEl.classList.add('hidden');
+      infoEl.classList.add('hidden');
+
+      if (!email || !pass) {
+        errEl.textContent = 'Please enter both email and password.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        if (authMode === 'signup') {
+          const cred = await createUserWithEmailAndPassword(auth, email, pass);
+          const displayName = name || email.split('@')[0];
+          const playerRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', cred.user.uid);
+          await setDoc(playerRef, {
+            uid: cred.user.uid,
+            displayName,
+            email: email.toLowerCase(),
+            updatedAt: Date.now()
+          }, { merge: true });
+        } else {
+          await signInWithEmailAndPassword(auth, email, pass);
+        }
+      } catch (err) {
+        errEl.textContent = friendlyAuthError(err);
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btn-forgot-password').addEventListener('click', async () => {
+      if (!auth) return;
+      const email = document.getElementById('auth-email').value.trim();
+      const errEl = document.getElementById('email-auth-error');
+      const infoEl = document.getElementById('email-auth-info');
+      errEl.classList.add('hidden');
+      infoEl.classList.add('hidden');
+      if (!email) {
+        errEl.textContent = 'Enter your email address above first, then click Forgot password.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        infoEl.textContent = 'Password reset email sent! Check your inbox.';
+        infoEl.classList.remove('hidden');
+      } catch (err) {
+        errEl.textContent = friendlyAuthError(err);
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btn-sign-out').addEventListener('click', async () => {
+      if (auth) await signOut(auth);
+    });
+
+    // Profile editing
+    document.getElementById('btn-edit-profile').addEventListener('click', () => {
+      document.getElementById('input-player-name').value = myProfile?.displayName || '';
+      document.getElementById('input-player-email').value = myProfile?.email || currentUser?.email || '';
+      document.getElementById('profile-summary-wrap').classList.add('hidden');
+      document.getElementById('profile-form-wrap').classList.remove('hidden');
+      document.getElementById('btn-cancel-profile').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-cancel-profile').addEventListener('click', () => {
+      document.getElementById('profile-form-wrap').classList.add('hidden');
+      document.getElementById('profile-summary-wrap').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-save-profile').addEventListener('click', async () => {
+      if (!currentUser || !db) return;
+      const name = document.getElementById('input-player-name').value.trim();
+      const email = document.getElementById('input-player-email').value.trim().toLowerCase();
+      const errEl = document.getElementById('profile-form-error');
+      if (!name) {
+        errEl.textContent = 'Display name is required.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+      try {
+        const playerRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', currentUser.uid);
+        await setDoc(playerRef, { uid: currentUser.uid, displayName: name, email, updatedAt: Date.now() }, { merge: true });
+        document.getElementById('profile-form-wrap').classList.add('hidden');
+        document.getElementById('profile-summary-wrap').classList.remove('hidden');
+      } catch (err) {
+        errEl.textContent = err.message || 'Could not save profile.';
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btn-copy-uid').addEventListener('click', () => {
+      if (!currentUser) return;
+      const tmp = document.createElement('textarea');
+      tmp.value = currentUser.uid;
+      document.body.appendChild(tmp);
+      tmp.select();
+      document.execCommand('copy');
+      document.body.removeChild(tmp);
+      showToast('Player ID copied!');
+    });
+
+    document.getElementById('input-player-search').addEventListener('input', renderPlayersDirectory);
+
+    // Game HUD buttons
+    document.getElementById('btn-undo').addEventListener('click', undoLastAction);
+    document.getElementById('btn-end-turn').addEventListener('click', endTurn);
+    document.getElementById('btn-reset').addEventListener('click', startLocalGame);
+    document.getElementById('btn-rules').addEventListener('click', () => {
+      document.getElementById('rules-modal').classList.remove('hidden');
+    });
+    document.getElementById('close-rules').addEventListener('click', () => {
+      document.getElementById('rules-modal').classList.add('hidden');
+    });
+
+    // Save / Load Modal
+    document.getElementById('btn-saveload').addEventListener('click', () => {
+      document.getElementById('saveload-textarea').value = JSON.stringify(state);
+      document.getElementById('saveload-modal').classList.remove('hidden');
+    });
+    document.getElementById('close-saveload').addEventListener('click', () => {
+      document.getElementById('saveload-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      const ta = document.getElementById('saveload-textarea');
+      ta.select();
+      document.execCommand('copy');
+      showToast('Game code copied!');
+    });
+    document.getElementById('btn-load-code').addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(document.getElementById('saveload-textarea').value.trim());
+        if (!parsed || !parsed.units || !parsed.castles) throw new Error('Invalid code');
+        gameMode = 'local';
+        state = parsed;
+        undoStack = [];
+        selectedUnitId = null;
+        document.getElementById('saveload-modal').classList.add('hidden');
+        updateHighlights();
+        updateHUD();
+        render();
+        showToast('Game loaded!');
+      } catch {
+        showToast('Invalid game code!');
+      }
+    });
+
+    // Victory Modal buttons
+    document.getElementById('btn-victory-undo').addEventListener('click', undoLastAction);
+    document.getElementById('btn-victory-lobby').addEventListener('click', () => {
+      document.getElementById('victory-modal').classList.add('hidden');
+      document.getElementById('lobby-screen').classList.remove('hidden');
+    });
+    document.getElementById('btn-victory-new').addEventListener('click', startLocalGame);
+
+    // Floating Pillage & Compass widgets
+    document.getElementById('btn-pillage-action').addEventListener('click', e => {
+      e.stopPropagation();
+      executePillage();
+    });
+
+    document.querySelectorAll('.compass-dir-btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        executeRotateCatapult(Number(btn.dataset.dir));
+      });
+    });
+
+    // Zoom buttons
+    document.getElementById('btn-zoom-in').addEventListener('click', () => {
+      cam.zoom = Math.min(cam.maxZoom, cam.zoom * 1.2);
+      render();
+      positionFloatingWidgets();
+    });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => {
+      cam.zoom = Math.max(cam.minZoom, cam.zoom / 1.2);
+      render();
+      positionFloatingWidgets();
+    });
+    document.getElementById('btn-zoom-fit').addEventListener('click', fitBoardToView);
+
+    // Responsive canvas observer
+    const ro = new ResizeObserver(() => resizeCanvas());
+    ro.observe(boardContainer);
+
+    // Boot
+    state = createInitialState();
+    resizeCanvas();
+    fitBoardToView();
+    updateHUD();
+    render();
+    initFirebase();
+  </script>
+</body>
+</html>
