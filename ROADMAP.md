@@ -1,6 +1,6 @@
-# Hex Siege — Product & Development Roadmap
+# Siege — Product & Development Roadmap
 
-A living backlog for tracking ideas, polish items, and future updates for **Hex Siege** (`mlfitz2/siege-game`). Items here are not necessarily immediate priorities—we can add, reprioritize, or check them off as we playtest and iterate.
+A living backlog for tracking ideas, polish items, and future updates for **Siege** (`mlfitz2/siege-game`). Items here are not necessarily immediate priorities—we can add, reprioritize, or check them off as we playtest and iterate.
 
 **Status Key:** `[ ]` Planned / Idea · `[~]` In Progress · `[x]` Done
 
@@ -9,22 +9,15 @@ A living backlog for tracking ideas, polish items, and future updates for **Hex 
 ## 1. System Updates
 *Login & accounts, score/record tracking, Firestore sync, notifications, and app architecture.*
 
-- [ ] **Head-to-Head Win/Loss Records & Dashboard Scores**: Track how many games you have won and lost against each specific opponent (human and AI), and display your head-to-head score against each player on the lobby dashboard.
-- [ ] **Three Separate AI Player Profiles**: Replace the single AI difficulty picker with three distinct AI players—**Beginner AI**, **Medium AI**, and **Expert AI**—that you can challenge like separate opponents with individual head-to-head win/loss records across games.
-- [ ] **Personalized Account Avatar Creator**: Let players create a saved profile avatar with choices for gender (man or woman), race/ethnicity, age, multiple face variations within each combination, and attire/headgear (e.g., king, queen, knight's helmet, etc.), displayed on opposite sides of the screen during matches (your avatar vs. your opponent's avatar).
-- [ ] **Scoped Firestore Match Queries**: Query only the signed-in player's matches (instead of subscribing to the full `games` collection) and tighten Firestore read rules accordingly.
-- [ ] **Game Invites / Rematch & Resign**: Allow players to resign an active online match, decline/cancel pending games, or send a one-click rematch after a match ends.
 - [ ] **Turn Notifications**: Notify players (e.g., email or browser notification) when an opponent submits their turn in an async match.
+- [ ] **Android & iOS Mobile Apps**: Develop and package Siege as native mobile apps for Android and iOS.
 
 ---
 
 ## 2. Gameplay Changes
 *Game rules, unit movement/combat tweaks, map/castle mechanics, and AI opponent improvements.*
 
-- [ ] **One-Hit Castle Gate Destruction**: Change castle gates so a single attack destroys a gate immediately (instead of damaging then destroying it), meaning each gate only needs to be attacked once to breach the castle.
-- [ ] **Replace Catapult with Cannon**: Rebrand the Catapult unit to **Cannon** across gameplay, rules, and prompts (paired with a clearer cannon icon in UI Changes).
 - [ ] **More Board Types & Terrain**: Add selectable board layouts beyond the river map—including boards without a river, boards with mountains, and other terrain types with tactical effects.
-- [ ] **AI Playtest Tuning**: Gather notes from live matches against Beginner/Medium/Expert AI (e.g., opening discipline, bridge control, knight charges, siege aim, castle defense) and refine decision weights.
 - [ ] **Unit Balance & Movement Tweaks**: *(Add specific rule or piece adjustments here as playtesting reveals edge cases.)*
 
 ---
@@ -32,14 +25,10 @@ A living backlog for tracking ideas, polish items, and future updates for **Hex 
 ## 3. UI Changes
 *Board visuals, HUD layout, animations, lobby polish, and mobile experience.*
 
-- [ ] **Custom Heraldic Piece Colors (Rules of Tincture)**: Replace fixed Red/Black teams by letting each player choose a piece background color and icon color following heraldry's Rules of Tincture—pairing one metal (**White** or **Gold**) with one color (**Red**, **Blue**, **Green**, or **Purple**)—so one is always metal and the other is a color for crisp contrast.
-- [ ] **Cannon & Castle Icon Redesign**: Replace the catapult artwork with a clearer **cannon** icon, and redesign the **castle** icon so it looks immediately recognizable as a castle.
-- [ ] **In-Match Player & Opponent Avatars**: Show each player's custom account avatar on opposite sides of the game board during play.
-- [ ] **Realistic Strategy-Game Visuals**: Upgrade the board and pieces away from a flat chessboard aesthetic toward richer, more realistic terrain and unit visuals inspired by games like *Civilization*.
+- [ ] **Realistic Strategy-Game Visuals & Per-Player Theme Toggle**: Upgrade the board and pieces with richer, more realistic terrain and unit visuals inspired by games like *Civilization*, paired with an independent client-side toggle so each player can choose between the **Minimalist Chessboard** look and the **Civilization-Style** board on their own screen—even while playing the same match against an opponent using the other style.
 - [ ] **Customizable Cultural Army Aesthetics**: Allow players to select cultural/historical army styles (e.g., a Chinese army vs. a Japanese army) to personalize the look of their units.
 - [ ] **AI Move Speed & Replay Controls**: Add a speed toggle (Normal / Fast) or "Replay Opponent's Last Turn" animation (useful for both AI and async online matches).
-- [ ] **Combat & Action Feedback**: Visual attack animations (arrow arcs, cannonball flight, clash indicators, damage popups) and optional sound effects with a mute toggle.
-- [ ] **Lobby & Match History Polish**: Separate "Active Games" from "Completed Games" (collapsible history) and show last-move summaries.
+- [ ] **Combat & Action Feedback**: Additional damage popups and optional sound effects with a mute toggle.
 - [ ] **Mobile HUD & Touch Polish**: Refine floating widget spacing, unit info bar placement, and tap targets based on mobile playtesting.
 
 ---
@@ -55,3 +44,18 @@ A living backlog for tracking ideas, polish items, and future updates for **Hex 
 - [x] Full multi-hex Knight movement & charge highlighting (all unobstructed 2-hex moves and 3-hex straight-line moves)
 - [x] Auto-deselect Knights after moving so clicking another friendly unit selects it instead of accidentally swapping (click the Knight again to use remaining movement)
 - [x] Persistent opponent last-turn move trails and geometric kill burst emblems displayed throughout your turn (AI, online, and local modes)
+- [x] Distinct timber/stone bridges over river water, grayish-brown pillaged hexes, and 7-point minimalist geometric explosion emblem
+- [x] One-hit castle gate destruction (attack each of the 3 gates once to open the castle)
+- [x] Friendly castle passage & garrison rules (units can pass through or station inside own castle; ranged units shoot in/out; melee must breach all 3 gates first)
+- [x] Rebranded Catapult to **Cannon** with new top-down cannon icon (board & casualty trays)
+- [x] Lobby Head-to-Head Match History showing opponents played and win/loss records
+- [x] Smooth piece glide animations, ranged projectile animations, and unit death explosion animations (slowed to a graceful pace)
+- [x] Real-time online opponent move sync with live remote glide/attack/explosion replay while watching your opponent's turn
+- [x] Scoped Firestore Match Queries (subscribing only to the signed-in player's matches) + Resign & one-click Rematch
+- [x] Three Separate AI Player Profiles (**Beginner AI**, **Medium AI**, **Expert AI**) with independent active matches and individual Win/Loss records
+- [x] Custom Heraldic Piece Colors following the Rules of Tincture (1 Metal [White/Gold] + 1 Color [Red/Blue/Green/Purple]) chosen before each game
+- [x] Strategic AI upgrade: strong lethal-hex avoidance, post-kill safety evaluation, rescue retreats, and Pikeman screening
+- [x] Interactive step-by-step Tutorial modal organized from basics to advanced tactics with live playable mini-board demos
+- [x] 3-tower any-angle castle siege with enclosing crenellated fortress walls (side towers crumble first, middle tower and outer walls crumble last to open the castle)
+- [x] Matching 7-point geometric explosion highlight around recently captured units in the side casualty trays on the following turn
+- [x] Personalized Commander Avatar Studio in a 2.5D cel-shaded inked medieval strategy art style (skin/hair/eye colors, face shape, eyes, eyebrows, nose, mouth, complexion details like freckles & scars, hairstyles, fitted beards, 3 distinct ages [Young/Adult/Elder], 11 live facial fine-tuning sliders, medieval tunics/doublets/fur mantles/coifs/armor, and cloak colors) synced to Firestore accounts and displayed above each commander's captives tray during matches
