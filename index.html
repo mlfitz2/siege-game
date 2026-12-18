@@ -888,17 +888,17 @@
       <div class="space-y-2.5 text-xs text-zinc-200 leading-relaxed">
         <p><strong class="text-amber-300">Turns:</strong> On your turn, you may move up to <strong>all</strong> of your units. Click <strong>End Turn</strong> (or <strong>Submit Turn</strong> in online matches) when finished. All moves save automatically.</p>
         <p><strong class="text-amber-300">Victory:</strong>
-          <br/>• <strong>Castle Capture:</strong> Each castle starts with <strong>3 towers</strong> and can be attacked from <strong>any angle</strong>. Every attack crumbles one tower into ruins (one side tower, then the other side tower, then the middle tower last). Once all 3 towers are ruins, the castle turns <strong>OPEN</strong>—move any unit onto it to win.
-          <br/>• <strong>2-Turn Siege:</strong> Surround the enemy castle with enough adjacent units to match its remaining standing towers (e.g., 3 units vs 3 towers, 2 vs 2, 1 vs 1) for 2 consecutive turns.
+          <br/>• <strong>Castle Capture:</strong> Each castle has <strong>3 directional gates</strong> (the other 3 sides are solid walls). Attacking an intact gate destroys it in <strong>1 hit</strong>. Once all 3 gates are destroyed, the castle turns <strong>OPEN</strong>—move any unit onto it to win.
+          <br/>• <strong>2-Turn Siege:</strong> Station your units directly adjacent to <strong>every remaining intact gate</strong> of the enemy castle (3 gates → all 3 gate hexes, 2 gates → both gate hexes, 1 gate → that gate hex) and hold that siege for 2 consecutive turns.
         </p>
-        <p><strong class="text-amber-300">Castles &amp; Garrisons:</strong> Your units may pass through or station inside your own castle. Archers and Cannons inside a castle can still fire outward. Enemy Pikemen and Knights cannot attack a unit inside your castle until all 3 towers have crumbled—however, enemy Archers and Cannons can still shoot units stationed inside a castle.</p>
+        <p><strong class="text-amber-300">Castles &amp; Garrisons:</strong> Your units may pass through or station inside your own castle. Archers and Cannons inside a castle can still fire outward. Enemy Pikemen and Knights cannot attack a unit inside your castle until all 3 gates are destroyed—however, enemy Archers and Cannons can still shoot units stationed inside a castle.</p>
         <p><strong class="text-amber-300">Health &amp; Pillaging:</strong> Units have <strong>Healthy → Damaged → Dead</strong>. Damaged units can spend 1 MP to <strong>Pillage &amp; Heal</strong> on unpillaged green land, restoring full health and turning the hex permanently <strong>grayish-brown</strong> so it cannot be pillaged again.</p>
         <p><strong class="text-amber-300">Unit Swapping (⇄):</strong> Move onto an adjacent friendly unit to swap places if both units have enough MP.</p>
         <div class="border-t border-amber-500/20 pt-2 space-y-1.5">
-          <p><strong class="text-amber-200">⚔️ Pikeman (1 MP):</strong> Moves 1 hex in any direction, melee attacks adjacent enemies or the enemy castle from any side (crumbles 1 tower per hit). <strong>Anti-Cavalry:</strong> Knights attacking a Pikeman only deal 1 damage (not an instant kill) and take 1 counter-damage back!</p>
-          <p><strong class="text-amber-200">🏹 Archer (1 MP):</strong> Moves 1 hex. Fires at any enemy (including inside a castle) or enemy castle tower within <strong>2 hexes in any direction</strong> (over units &amp; river; stays in place).</p>
+          <p><strong class="text-amber-200">⚔️ Pikeman (1 MP):</strong> Moves 1 hex in any direction, melee attacks adjacent enemies or an adjacent intact enemy castle gate (destroys it in 1 hit). <strong>Anti-Cavalry:</strong> Knights attacking a Pikeman only deal 1 damage (not an instant kill) and take 1 counter-damage back!</p>
+          <p><strong class="text-amber-200">🏹 Archer (1 MP):</strong> Moves 1 hex. Fires at any enemy (including inside a castle) within <strong>2 hexes in any direction</strong>, or destroys an intact enemy castle gate it faces within 2 hexes (over units &amp; river; stays in place).</p>
           <p><strong class="text-amber-200">🐴 Knight (2 MP, or 3 MP straight):</strong> Cannot jump over units or water, but can pass through your own empty castle. Instant-kills Archers &amp; Cannons. Deals 1 damage to Knights &amp; Pikemen (and takes 1 counter-damage back when attacking Pikemen; damaged Knight vs damaged Pikeman kills both!). Pillaging costs 1 MP.</p>
-          <p><strong class="text-amber-200">💣 Cannon (1 MP):</strong> Moves 1 hex forward only, rotates via the Hex Compass (1 MP), or fires at enemy units (including inside a castle) and enemy castle towers up to <strong>3 hexes straight ahead in its facing direction</strong>.</p>
+          <p><strong class="text-amber-200">💣 Cannon (1 MP):</strong> Moves 1 hex forward only, rotates via the Hex Compass (1 MP), or fires straight ahead up to <strong>3 hexes</strong> at enemy units (including inside a castle) or an aligned intact enemy castle gate.</p>
         </div>
       </div>
     </div>
@@ -1535,6 +1535,10 @@
       };
     }
 
+    function getTeamColorName(team) {
+      return getTeamPalette(team).bgName;
+    }
+
     function getTeamDisplayName(team) {
       if (gameMode === 'online' && activeOnlineGameMeta) {
         if (team === myOnlineSide) return 'You';
@@ -1544,20 +1548,10 @@
         if (team === myAISide) return 'You';
         return getAIProfile(aiDifficulty).name;
       }
-      const pal = getTeamPalette(team);
-      if (state?.teamColors?.[team]) return pal.bgName;
-      return capitalize(team);
+      return getTeamColorName(team);
     }
 
     function getTeamShortHudName(team) {
-      if (gameMode === 'online' && activeOnlineGameMeta) {
-        if (team === myOnlineSide) return 'YOU';
-        const nm = (team === 'black' ? activeOnlineGameMeta.blackName : activeOnlineGameMeta.redName) || 'OPP';
-        return nm.slice(0, 6).toUpperCase();
-      }
-      if (gameMode === 'ai') {
-        return team === myAISide ? 'YOU' : 'AI';
-      }
       return getTeamPalette(team).shortLabel;
     }
 
@@ -1685,36 +1679,74 @@
       return !isPillaged(c, r);
     }
 
-    function getCastleIntactTowers(castle) {
+    function oppositeDir(dir) {
+      return (dir + 3) % 6;
+    }
+
+    function getCastleIntactGates(castle) {
       return castle.gates.filter(g => g > 0).length;
     }
 
-    function getNextTowerToCrumble(castle) {
-      // Crumbling order: 0 = left side tower, 1 = right side tower, 2 = middle tower last
-      for (let i = 0; i < 3; i++) {
-        if (castle.gates[i] > 0) return i;
+    function getGateIndexAtDir(castle, dirFromCastle) {
+      return castle.gateDirs.indexOf(dirFromCastle);
+    }
+
+    function getAllGateHexes(castle) {
+      const list = [];
+      for (let i = 0; i < castle.gateDirs.length; i++) {
+        const dir = castle.gateDirs[i];
+        const n = getNeighbor(castle.c, castle.r, dir);
+        if (n && !isWater(n.c, n.r)) {
+          list.push({ c: n.c, r: n.r, dir, gateIdx: i, intact: castle.gates[i] > 0 });
+        }
       }
-      return -1;
+      return list;
+    }
+
+    function getIntactGateHexes(castle) {
+      return getAllGateHexes(castle).filter(g => g.intact);
     }
 
     function isCastleOpen(castle) {
-      return getCastleIntactTowers(castle) === 0;
+      return getCastleIntactGates(castle) === 0;
     }
 
-    function getCastleAdjacentHexes(castle) {
-      return getNeighbors(castle.c, castle.r).filter(n => !isWater(n.c, n.r));
+    function getArcherTargetGateIdx(u, castle) {
+      if (isCastleOpen(castle)) return -1;
+      if (hexDistance(u.c, u.r, castle.c, castle.r) > 2) return -1;
+      const cp = hexToWorld(castle.c, castle.r);
+      const up = hexToWorld(u.c, u.r);
+      const ang = Math.atan2(up.y - cp.y, up.x - cp.x);
+      let bestIdx = -1;
+      let bestDiff = Infinity;
+      for (let i = 0; i < castle.gateDirs.length; i++) {
+        if (castle.gates[i] <= 0) continue;
+        const gateAng = DIR_ANGLES[castle.gateDirs[i]];
+        let diff = Math.abs(ang - gateAng);
+        if (diff > Math.PI) diff = Math.PI * 2 - diff;
+        if (diff <= Math.PI / 5 && diff < bestDiff) {
+          bestDiff = diff;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
     }
 
     function isCastleUnderSiege(castleTeam) {
       const castle = state.castles[castleTeam];
-      const intact = getCastleIntactTowers(castle);
-      let adjEnemies = 0;
-      for (const adj of getCastleAdjacentHexes(castle)) {
-        const u = getUnitAt(adj.c, adj.r);
-        if (u && u.team !== castleTeam) adjEnemies++;
+      const intactHexes = getIntactGateHexes(castle);
+      if (intactHexes.length > 0) {
+        // Every remaining intact gate must have an enemy unit directly adjacent to it
+        return intactHexes.every(gh => {
+          const u = getUnitAt(gh.c, gh.r);
+          return !!(u && u.team !== castleTeam);
+        });
       }
-      // Surround with as many adjacent enemy units as remaining standing towers (at least 1)
-      return adjEnemies >= Math.max(1, intact);
+      // If all 3 gates are already destroyed (open castle), holding any gate hex maintains siege
+      return getAllGateHexes(castle).some(gh => {
+        const u = getUnitAt(gh.c, gh.r);
+        return !!(u && u.team !== castleTeam);
+      });
     }
 
     function resetUnitsForTurn(team) {
@@ -1758,7 +1790,7 @@
       const moves = new Map();       // "c,r" -> { c, r, dir }
       const attacks = new Map();     // "c,r" -> { c, r, targetId, ranged, dir }
       const swaps = new Map();       // "c,r" -> { c, r, partnerId, dir }
-      const gateAttacks = new Map(); // "castleKey" -> { team, gateIdx, ranged }
+      const gateAttacks = new Map(); // "castleKey" -> { team, gateIdx, ranged, catapult, approachPath, attackDir, candidates }
       let castleCapture = null;
 
       if (!u || u.team !== state.turn || (!allowAI && !canControlCurrentTurn())) {
@@ -1773,6 +1805,24 @@
       const enemyTeam = u.team === 'black' ? 'red' : 'black';
       const enemyCastle = state.castles[enemyTeam];
       const enemyCastleOpen = isCastleOpen(enemyCastle);
+
+      // Register a reachable directional gate attack (deduped by gateIdx, keeping shortest approach)
+      const addGateAttack = (k, cand) => {
+        const existing = gateAttacks.get(k);
+        if (!existing) {
+          gateAttacks.set(k, { ...cand, candidates: [cand] });
+          return;
+        }
+        const idx = existing.candidates.findIndex(c => c.gateIdx === cand.gateIdx);
+        if (idx === -1) {
+          existing.candidates.push(cand);
+        } else if ((cand.approachPath?.length || 0) < (existing.candidates[idx].approachPath?.length || 0)) {
+          existing.candidates[idx] = cand;
+          if (existing.gateIdx === cand.gateIdx) {
+            Object.assign(existing, cand, { candidates: existing.candidates });
+          }
+        }
+      };
 
       // Helper: is this hex an enemy castle (cannot be passed through)?
       const isEnemyCastleAt = (c, r) => {
@@ -1798,7 +1848,7 @@
           }
         }
 
-        // 2. Fire straight ahead up to 3 hexes in facing direction (hits enemies even inside castles)
+        // 2. Fire straight ahead up to 3 hexes in facing direction (hits enemies even inside castles, or aligned intact gate)
         let curC = u.c;
         let curR = u.r;
         for (let dist = 1; dist <= 3; dist++) {
@@ -1812,9 +1862,9 @@
           }
           const cas = getCastleAt(curC, curR);
           if (cas && cas.team === enemyTeam && !enemyCastleOpen) {
-            const nextTowerIdx = getNextTowerToCrumble(enemyCastle);
-            if (nextTowerIdx !== -1) {
-              gateAttacks.set(keyOf(curC, curR), { team: enemyTeam, gateIdx: nextTowerIdx, ranged: true, catapult: true });
+            const gIdx = getGateIndexAtDir(enemyCastle, oppositeDir(u.facing));
+            if (gIdx !== -1 && enemyCastle.gates[gIdx] > 0) {
+              addGateAttack(keyOf(curC, curR), { team: enemyTeam, gateIdx: gIdx, ranged: true, catapult: true, approachPath: [] });
             }
           }
         }
@@ -1843,9 +1893,9 @@
                 attacks.set(k1, { c: n1.c, r: n1.r, targetId: occ1.id, ranged: false, dir: dir1, approachPath: [] });
               }
             } else {
-              const nextTowerIdx = getNextTowerToCrumble(enemyCastle);
-              if (nextTowerIdx !== -1) {
-                gateAttacks.set(k1, { team: enemyTeam, gateIdx: nextTowerIdx, ranged: false, catapult: false, approachPath: [], attackDir: dir1 });
+              const gIdx = getGateIndexAtDir(enemyCastle, oppositeDir(dir1));
+              if (gIdx !== -1 && enemyCastle.gates[gIdx] > 0) {
+                addGateAttack(k1, { team: enemyTeam, gateIdx: gIdx, ranged: false, catapult: false, approachPath: [], attackDir: dir1 });
               }
             }
             continue;
@@ -1884,10 +1934,10 @@
                   } else if (occ2 && occ2.team === enemyTeam && !attacks.has(k2)) {
                     attacks.set(k2, { c: n2.c, r: n2.r, targetId: occ2.id, ranged: false, dir: dir2, approachPath: approach1 });
                   }
-                } else if (!gateAttacks.has(k2)) {
-                  const nextTowerIdx = getNextTowerToCrumble(enemyCastle);
-                  if (nextTowerIdx !== -1) {
-                    gateAttacks.set(k2, { team: enemyTeam, gateIdx: nextTowerIdx, ranged: false, catapult: false, approachPath: approach1, attackDir: dir2 });
+                } else {
+                  const gIdx = getGateIndexAtDir(enemyCastle, oppositeDir(dir2));
+                  if (gIdx !== -1 && enemyCastle.gates[gIdx] > 0) {
+                    addGateAttack(k2, { team: enemyTeam, gateIdx: gIdx, ranged: false, catapult: false, approachPath: approach1, attackDir: dir2 });
                   }
                 }
                 continue;
@@ -1942,10 +1992,10 @@
                   } else if (occ3 && occ3.team === enemyTeam && !attacks.has(k3)) {
                     attacks.set(k3, { c: s3.c, r: s3.r, targetId: occ3.id, ranged: false, dir, approachPath: approach2, straight3: true });
                   }
-                } else if (!gateAttacks.has(k3)) {
-                  const nextTowerIdx = getNextTowerToCrumble(enemyCastle);
-                  if (nextTowerIdx !== -1) {
-                    gateAttacks.set(k3, { team: enemyTeam, gateIdx: nextTowerIdx, ranged: false, catapult: false, approachPath: approach2, attackDir: dir });
+                } else {
+                  const gIdx = getGateIndexAtDir(enemyCastle, oppositeDir(dir));
+                  if (gIdx !== -1 && enemyCastle.gates[gIdx] > 0) {
+                    addGateAttack(k3, { team: enemyTeam, gateIdx: gIdx, ranged: false, catapult: false, approachPath: approach2, attackDir: dir });
                   }
                 }
                 continue;
@@ -1991,10 +2041,10 @@
                   } else if (occ2 && occ2.team === enemyTeam && !attacks.has(k2)) {
                     attacks.set(k2, { c: s2.c, r: s2.r, targetId: occ2.id, ranged: false, dir, approachPath: approach1, straight3: true });
                   }
-                } else if (!gateAttacks.has(k2)) {
-                  const nextTowerIdx = getNextTowerToCrumble(enemyCastle);
-                  if (nextTowerIdx !== -1) {
-                    gateAttacks.set(k2, { team: enemyTeam, gateIdx: nextTowerIdx, ranged: false, catapult: false, approachPath: approach1, attackDir: dir });
+                } else {
+                  const gIdx = getGateIndexAtDir(enemyCastle, oppositeDir(dir));
+                  if (gIdx !== -1 && enemyCastle.gates[gIdx] > 0) {
+                    addGateAttack(k2, { team: enemyTeam, gateIdx: gIdx, ranged: false, catapult: false, approachPath: approach1, attackDir: dir });
                   }
                 }
               } else if (!occ2 && !moves.has(k2)) {
@@ -2040,10 +2090,10 @@
               attacks.set(keyOf(n.c, n.r), { c: n.c, r: n.r, targetId: occ.id, ranged: false, dir, approachPath: [] });
             }
           } else if (u.type !== 'archer') {
-            // Intact enemy castle: Pikeman can attack from any adjacent hex to crumble a tower
-            const nextTowerIdx = getNextTowerToCrumble(enemyCastle);
-            if (nextTowerIdx !== -1) {
-              gateAttacks.set(keyOf(n.c, n.r), { team: enemyTeam, gateIdx: nextTowerIdx, ranged: false, catapult: false, approachPath: [] });
+            // Intact enemy castle: Pikeman can destroy the specific gate facing this adjacent hex
+            const gIdx = getGateIndexAtDir(enemyCastle, oppositeDir(dir));
+            if (gIdx !== -1 && enemyCastle.gates[gIdx] > 0) {
+              addGateAttack(keyOf(n.c, n.r), { team: enemyTeam, gateIdx: gIdx, ranged: false, catapult: false, approachPath: [], attackDir: dir });
             }
           }
           continue;
@@ -2060,7 +2110,7 @@
         }
       }
 
-      // --- ARCHER RANGED ATTACKS (1-2 hexes in any direction; can shoot enemies inside castles) ---
+      // --- ARCHER RANGED ATTACKS (1-2 hexes in any direction; can shoot enemies inside castles or facing intact gate) ---
       if (u.type === 'archer') {
         for (const target of state.units) {
           if (target.team === enemyTeam) {
@@ -2070,11 +2120,11 @@
             }
           }
         }
-        // Archer can also shoot an intact enemy castle from any angle within 2 hexes
-        if (!enemyCastleOpen && hexDistance(u.c, u.r, enemyCastle.c, enemyCastle.r) <= 2) {
-          const nextTowerIdx = getNextTowerToCrumble(enemyCastle);
-          if (nextTowerIdx !== -1) {
-            gateAttacks.set(keyOf(enemyCastle.c, enemyCastle.r), { team: enemyTeam, gateIdx: nextTowerIdx, ranged: true, catapult: false, approachPath: [] });
+        // Archer can also shoot an intact enemy gate it has a clear front/angled sightline to within 2 hexes
+        if (!enemyCastleOpen) {
+          const gIdx = getArcherTargetGateIdx(u, enemyCastle);
+          if (gIdx !== -1) {
+            addGateAttack(keyOf(enemyCastle.c, enemyCastle.r), { team: enemyTeam, gateIdx: gIdx, ranged: true, catapult: false, approachPath: [] });
           }
         }
       }
@@ -3444,9 +3494,9 @@
       const blkCount = state.units.filter(u => u.team === 'black').length;
       const redCount = state.units.filter(u => u.team === 'red').length;
       if (blkCount === 0 && !state.winner) {
-        declareWinner('red', 'Black has no units remaining!');
+        declareWinner('red', `${getTeamColorName('black')} has no units remaining!`);
       } else if (redCount === 0 && !state.winner) {
-        declareWinner('black', 'Red has no units remaining!');
+        declareWinner('black', `${getTeamColorName('red')} has no units remaining!`);
       }
 
       // Always deselect after an action so partial Knight moves don't accidentally swap
@@ -3573,12 +3623,12 @@
       startAnimLoop();
     }
 
-    function queueTowerCrumbleAnim(c, r, towerSlot = 'center', delayMs = 0) {
+    function queueGateBreakAnim(c, r, gateDir = 0, delayMs = 0) {
       activeAnims.push({
-        kind: 'towerCrumble',
+        kind: 'gateBreak',
         c,
         r,
-        towerSlot, // 'left' | 'right' | 'center'
+        gateDir: typeof gateDir === 'number' ? gateDir : 0,
         startTime: performance.now() + delayMs,
         durationMs: 680
       });
@@ -3665,16 +3715,17 @@
           queueDeathExplosionAnim(act.stagingPt.c, act.stagingPt.r, act.attackerSnapshot, impactDelay);
         }
       } else if (act.kind === 'gateAttack') {
+        const gDir = typeof act.gateDir === 'number' ? act.gateDir : 0;
         if (act.ranged) {
           const projDur = queueProjectileAnim(act.from, act.to, !!act.isCannon);
-          queueTowerCrumbleAnim(act.to.c, act.to.r, act.crumbledSlot || 'center', Math.round(projDur * 0.72));
+          queueGateBreakAnim(act.to.c, act.to.r, gDir, Math.round(projDur * 0.72));
         } else {
           let lungeDelay = 0;
           if (act.waypoints && act.waypoints.length >= 2) {
             lungeDelay = Math.round(queueGlideAnim(act.attackerId, act.waypoints) * 0.85);
           }
           if (act.stagingPt) queueLungeAnim(act.attackerId, act.stagingPt, act.to, lungeDelay);
-          queueTowerCrumbleAnim(act.to.c, act.to.r, act.crumbledSlot || 'center', lungeDelay + 120);
+          queueGateBreakAnim(act.to.c, act.to.r, gDir, lungeDelay + 120);
         }
       } else if (act.kind === 'capture' && act.waypoints && act.waypoints.length >= 2) {
         queueGlideAnim(act.unitId, act.waypoints);
@@ -3876,7 +3927,7 @@
         if (movedIntoTarget && !attackerDied) {
           const cas = getCastleAt(tc, tr);
           if (cas && cas.team !== attacker.team && isCastleOpen(cas.castle)) {
-            declareWinner(attacker.team, `${getTeamDisplayName(attacker.team)} cleared the garrison and stormed the enemy castle!`);
+            declareWinner(attacker.team, `${getTeamColorName(attacker.team)} cleared the garrison and stormed ${getTeamColorName(cas.team)}'s castle!`);
           }
         }
       }
@@ -3896,31 +3947,27 @@
         for (const step of info.approachPath) waypoints.push({ c: step.c, r: step.r });
       }
       const castle = state.castles[enemyTeam];
-      // Crumble towers sequentially: side tower (left) -> other side tower (right) -> middle tower last
-      const targetIdx = getNextTowerToCrumble(castle);
+      let targetIdx = (typeof gateIdx === 'number' && castle.gates[gateIdx] > 0)
+        ? gateIdx
+        : castle.gates.findIndex(g => g > 0);
       if (targetIdx !== -1) {
         castle.gates[targetIdx] = 0;
-      } else if (typeof gateIdx === 'number' && castle.gates[gateIdx] > 0) {
-        castle.gates[gateIdx] = 0;
       }
-      const remainingTowers = getCastleIntactTowers(castle);
-      const crumbledSlot = remainingTowers === 2 ? 'left' : (remainingTowers === 1 ? 'right' : 'center');
+      const gateDir = targetIdx !== -1 ? castle.gateDirs[targetIdx] : 0;
+      const remainingGates = getCastleIntactGates(castle);
 
-      if (remainingTowers === 2) {
+      if (remainingGates > 0) {
+        const gWord = remainingGates === 1 ? 'gate' : 'gates';
         showToast(info.catapult
-          ? 'Cannon crumbled a side tower! (2 towers remaining)'
-          : `${unitLabel(attacker.type)} crumbled a side tower! (2 towers remaining)`);
-      } else if (remainingTowers === 1) {
-        showToast(info.catapult
-          ? 'Cannon crumbled the second side tower! Only the middle tower remains!'
-          : `${unitLabel(attacker.type)} crumbled the second side tower! Only the middle tower remains!`);
+          ? `Cannon destroyed a gate! (${remainingGates} ${gWord} remaining)`
+          : `${unitLabel(attacker.type)} destroyed a gate! (${remainingGates} ${gWord} remaining)`);
       } else {
-        showToast(`The middle tower crumbled! ${getTeamDisplayName(enemyTeam)}'s castle is OPEN — move in to win!`);
+        showToast(`All gates destroyed! ${getTeamColorName(enemyTeam)}'s castle is OPEN — move in to win!`);
       }
 
       if (info.ranged) {
         const projDur = queueProjectileAnim(startPt, { c: castle.c, r: castle.r }, attacker.type === 'catapult');
-        queueTowerCrumbleAnim(castle.c, castle.r, crumbledSlot, Math.round(projDur * 0.72));
+        queueGateBreakAnim(castle.c, castle.r, gateDir, Math.round(projDur * 0.72));
         attacker.mp = 0;
         attacker.movedThisTurn = true;
         recordRangedEvent(attacker, castle.c, castle.r, { killed: true, isGate: true });
@@ -3930,7 +3977,7 @@
           from: startPt,
           to: { c: castle.c, r: castle.r },
           isCannon: attacker.type === 'catapult',
-          crumbledSlot
+          gateDir
         });
       } else {
         const stagingPt = { c: attacker.c, r: attacker.r };
@@ -3939,7 +3986,7 @@
           lungeDelay = Math.round(queueGlideAnim(attacker.id, waypoints) * 0.85);
         }
         queueLungeAnim(attacker.id, stagingPt, { c: castle.c, r: castle.r }, lungeDelay);
-        queueTowerCrumbleAnim(castle.c, castle.r, crumbledSlot, lungeDelay + 120);
+        queueGateBreakAnim(castle.c, castle.r, gateDir, lungeDelay + 120);
 
         if (attacker.type === 'knight') {
           if (attacker.mp > 0) attacker.mp -= 1;
@@ -3962,7 +4009,7 @@
           waypoints,
           stagingPt,
           to: { c: castle.c, r: castle.r },
-          crumbledSlot
+          gateDir
         });
       }
 
@@ -3986,7 +4033,8 @@
       recordUnitMoveEvent(u, waypoints, { killed: true, killHex: { c: destC, r: destR } });
       stampLastAction({ kind: 'capture', unitId: u.id, waypoints });
       queueGlideAnim(u.id, waypoints);
-      declareWinner(u.team, `${getTeamDisplayName(u.team)} stormed the enemy castle!`);
+      const enemyTeam = u.team === 'black' ? 'red' : 'black';
+      declareWinner(u.team, `${getTeamColorName(u.team)} stormed ${getTeamColorName(enemyTeam)}'s castle!`);
       autoPersistCurrentGame();
       updateHighlights();
       updateHUD();
@@ -4044,9 +4092,9 @@
       if (isCastleUnderSiege(nextTeam)) {
         state.castles[nextTeam].siegeTurns += 1;
         if (state.castles[nextTeam].siegeTurns >= 2) {
-          declareWinner(endingTeam, `${capitalize(endingTeam)} won by a 2-turn siege!`);
+          declareWinner(endingTeam, `${getTeamColorName(endingTeam)} won by a 2-turn siege!`);
         } else {
-          showToast(`${capitalize(nextTeam)}'s castle is under siege (1/2 turns)!`);
+          showToast(`${getTeamColorName(nextTeam)}'s castle is under siege (1/2 turns)!`);
         }
       } else {
         state.castles[nextTeam].siegeTurns = 0;
@@ -4093,11 +4141,12 @@
         clearSavedAIGame(aiDifficulty);
       }
 
+      const colorUpper = getTeamColorName(team).toUpperCase();
       const winnerLabel = gameMode === 'ai'
-        ? (team === myAISide ? 'YOU WIN!' : `${getAIProfile(aiDifficulty).name.toUpperCase()} WINS!`)
+        ? (team === myAISide ? `YOU WIN! (${colorUpper})` : `${getAIProfile(aiDifficulty).name.toUpperCase()} (${colorUpper}) WINS!`)
         : (gameMode === 'online'
-          ? (team === myOnlineSide ? 'YOU WIN!' : `${getTeamDisplayName(team).toUpperCase()} WINS!`)
-          : `${getTeamDisplayName(team).toUpperCase()} WINS!`);
+          ? (team === myOnlineSide ? `YOU WIN! (${colorUpper})` : `${getTeamDisplayName(team).toUpperCase()} (${colorUpper}) WINS!`)
+          : `${colorUpper} WINS!`);
 
       document.getElementById('victory-title').textContent = winnerLabel;
       document.getElementById('victory-reason').textContent = reason;
@@ -4114,14 +4163,14 @@
       if (gameMode === 'online' && myOnlineSide) {
         const oppSide = myOnlineSide === 'black' ? 'red' : 'black';
         const myName = myProfile?.displayName || currentUser?.displayName || 'Player';
-        declareWinner(oppSide, `${myName} resigned the match.`);
+        declareWinner(oppSide, `${getTeamColorName(myOnlineSide)} (${myName}) resigned the match.`);
         await saveOnlineTurn(true);
         updateHUD();
         render();
         showToast('You resigned the match.');
       } else if (gameMode === 'ai') {
         const oppSide = myAISide === 'black' ? 'red' : 'black';
-        declareWinner(oppSide, `You resigned against ${getAIProfile(aiDifficulty).name}.`);
+        declareWinner(oppSide, `${getTeamColorName(myAISide)} resigned against ${getAIProfile(aiDifficulty).name}.`);
         updateHUD();
         render();
       }
@@ -4423,21 +4472,49 @@
 
       }
 
-      // 3. Draw Castles (3-tower 2.5D isometric fortresses)
+      // 3. Draw Castles (walled hexagonal fortresses with 3 directional gates)
       drawCastle('black', state.castles.black);
       drawCastle('red', state.castles.red);
 
-      // 3B. Draw Castle Attack / Open Capture target ring cleanly over castle hex border
+      // 3B. Draw Gate Attack / Open Capture target ring & directional gate glow cleanly over castle hex
       if (sel && activeHighlights) {
-        for (const k of activeHighlights.gateAttacks.keys()) {
+        for (const [k, info] of activeHighlights.gateAttacks.entries()) {
           const [c, r] = k.split(',').map(Number);
           const p = hexToView(c, r);
           traceHex(p.x, p.y, HEX_SIZE - 2);
-          ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
           ctx.fill();
           ctx.strokeStyle = '#fbbf24';
-          ctx.lineWidth = 4;
+          ctx.lineWidth = 3.5;
           ctx.stroke();
+
+          // Highlight the exact targetable gate edge(s) in glowing amber
+          const cas = state.castles[info.team];
+          const cands = (info.candidates && info.candidates.length > 0) ? info.candidates : [info];
+          const apothem = (HEX_SIZE - 2) * SQRT3 / 2;
+          for (const cand of cands) {
+            const gDir = cas.gateDirs[cand.gateIdx];
+            if (typeof gDir !== 'number') continue;
+            const ang = getVisualAngle(gDir);
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(ang);
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(apothem - 1.5, -13);
+            ctx.lineTo(apothem - 1.5, 13);
+            ctx.stroke();
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.moveTo(apothem + 6, 0);
+            ctx.lineTo(apothem - 2, -6);
+            ctx.lineTo(apothem - 2, 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
         }
         if (activeHighlights.castleCapture) {
           const p = hexToView(activeHighlights.castleCapture.c, activeHighlights.castleCapture.r);
@@ -4646,53 +4723,53 @@
             ctx.restore();
           }
           ctx.restore();
-        } else if (a.kind === 'towerCrumble') {
+        } else if (a.kind === 'gateBreak') {
           const p = hexToView(a.c, a.r);
-          const ox = a.towerSlot === 'left' ? -16.5 : (a.towerSlot === 'right' ? 16.5 : 0);
-          const oy = a.towerSlot === 'center' ? -8 : 2;
-          const cx = p.x + ox;
-          const cy = p.y + oy;
+          const ang = getVisualAngle(typeof a.gateDir === 'number' ? a.gateDir : 0);
+          const edgeDist = HEX_SIZE * 0.78;
+          const cx = p.x + Math.cos(ang) * edgeDist;
+          const cy = p.y + Math.sin(ang) * edgeDist;
 
-          // Expanding stone-dust shockwave ring
+          // Expanding shockwave ring right on the shattered gate
           ctx.save();
           ctx.beginPath();
           ctx.arc(cx, cy, 5 + t * 24, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(253, 224, 71, ${(1 - t) * 0.78})`;
-          ctx.lineWidth = 2.2 * (1 - t) + 0.5;
+          ctx.strokeStyle = `rgba(253, 224, 71, ${(1 - t) * 0.85})`;
+          ctx.lineWidth = 2.4 * (1 - t) + 0.5;
           ctx.stroke();
 
           // Soft dust cloud puffs
           const dustAlpha = Math.max(0, (1 - t) * 0.65);
           ctx.fillStyle = `rgba(168, 162, 158, ${dustAlpha})`;
           for (let i = 0; i < 4; i++) {
-            const ang = (i * Math.PI) / 2 + 0.4;
+            const pAng = (i * Math.PI) / 2 + 0.4;
             const dist = 3 + t * 14;
             ctx.beginPath();
-            ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist * 0.7, 3.2 + t * 4.5, 0, Math.PI * 2);
+            ctx.arc(cx + Math.cos(pAng) * dist, cy + Math.sin(pAng) * dist, 3.0 + t * 4.2, 0, Math.PI * 2);
             ctx.fill();
           }
 
-          // Falling minimalist geometric masonry chunks
+          // Flying timber & masonry splinters
           ctx.globalAlpha = Math.max(0, 1 - t * 1.05);
           const shards = [
-            { vx: -18, vy: -14, rot: -2.2, sz: 4.5, col: '#d6d3d1' },
+            { vx: -18, vy: -14, rot: -2.2, sz: 4.5, col: '#d97706' },
             { vx: 17, vy: -16, rot: 2.5, sz: 4.2, col: '#a8a29e' },
             { vx: -11, vy: -22, rot: -1.6, sz: 3.6, col: '#fbbf24' },
-            { vx: 12, vy: -20, rot: 1.9, sz: 3.8, col: '#78716c' },
-            { vx: -4, vy: -18, rot: 1.2, sz: 4.0, col: '#a8a29e' },
-            { vx: 6, vy: -12, rot: -2.8, sz: 3.5, col: '#d6d3d1' }
+            { vx: 12, vy: -20, rot: 1.9, sz: 3.8, col: '#92400e' },
+            { vx: -4, vy: -18, rot: 1.2, sz: 4.0, col: '#d6d3d1' },
+            { vx: 6, vy: -12, rot: -2.8, sz: 3.5, col: '#f59e0b' }
           ];
           for (const sh of shards) {
             const sx = cx + sh.vx * t;
-            const sy = cy + sh.vy * t + 28 * t * t;
+            const sy = cy + sh.vy * t + 26 * t * t;
             ctx.save();
             ctx.translate(sx, sy);
             ctx.rotate(sh.rot * t);
             ctx.fillStyle = sh.col;
             ctx.strokeStyle = '#1c1917';
             ctx.lineWidth = 0.9;
-            ctx.fillRect(-sh.sz / 2, -sh.sz / 2, sh.sz, sh.sz * 0.8);
-            ctx.strokeRect(-sh.sz / 2, -sh.sz / 2, sh.sz, sh.sz * 0.8);
+            ctx.fillRect(-sh.sz / 2, -sh.sz / 2, sh.sz, sh.sz * 0.78);
+            ctx.strokeRect(-sh.sz / 2, -sh.sz / 2, sh.sz, sh.sz * 0.78);
             ctx.restore();
           }
           ctx.restore();
@@ -4828,9 +4905,11 @@
       return `rgb(${r},${g},${bl})`;
     }
 
-    function drawCastleGraphic(targetCtx, x, y, hexRadius, pal, intactCount, opts = {}) {
+    function drawCastleGraphic(targetCtx, x, y, hexRadius, pal, gates = [1, 1, 1], gateDirs = [0, 2, 4], flipped = false) {
+      const intactCount = Array.isArray(gates) ? gates.filter(g => g > 0).length : 3;
       const open = intactCount <= 0;
       const s = hexRadius / HEX_SIZE;
+      const apothem = (hexRadius - 2) * SQRT3 / 2;
 
       // 1. Base Castle Hex Tile
       targetCtx.beginPath();
@@ -4845,10 +4924,10 @@
       targetCtx.fillStyle = pal.castleFill;
       targetCtx.fill();
       targetCtx.strokeStyle = open ? '#fde047' : pal.castleTrim;
-      targetCtx.lineWidth = (open ? 3.4 : 2.4) * Math.max(0.75, s);
+      targetCtx.lineWidth = (open ? 3.2 : 2.2) * Math.max(0.75, s);
       targetCtx.stroke();
 
-      // Crisp minimalist 2.5D shading faces for every heraldic tincture
+      // Heraldic architectural shading palette
       const isWhiteBg = pal.bgId === 'white' || pal.castleFill === '#e4e4e7';
       const isGoldBg = pal.bgId === 'gold' || pal.castleFill === '#d97706';
       const isBlackBg = pal.bgId === 'black' || pal.castleFill === '#27272a';
@@ -4858,14 +4937,7 @@
           ? '#fde047'
           : isBlackBg
             ? '#494952'
-            : mixHexColor(pal.castleFill, pal.discDamaged || '#ffffff', 0.52);
-      const wallMid = isWhiteBg
-        ? '#e4e4e7'
-        : isGoldBg
-          ? '#eab308'
-          : isBlackBg
-            ? '#2e2e34'
-            : pal.castleFill;
+            : mixHexColor(pal.castleFill, pal.discDamaged || '#ffffff', 0.50);
       const wallDark = isWhiteBg
         ? '#a1a1aa'
         : isGoldBg
@@ -4876,405 +4948,268 @@
       const trimCol = pal.castleTrim;
       const slitCol = isWhiteBg ? pal.castleTrim : '#0f1110';
 
-      // Tower standing states: Left side crumbles 1st, Right side 2nd, Middle tower 3rd & last
-      const leftStanding = intactCount >= 3;
-      const rightStanding = intactCount >= 2;
-      const centerStanding = intactCount >= 1;
-      const wallsRuined = open; // When 3rd tower falls, enclosing fortress walls crumble too
-
       targetCtx.save();
       targetCtx.translate(x, y);
-      targetCtx.scale(s, s);
       targetCtx.lineJoin = 'miter';
       targetCtx.miterLimit = 3;
 
-      // 2. Grounded isometric castle footprint shadow
-      targetCtx.fillStyle = 'rgba(0, 0, 0, 0.30)';
+      // 2. Inner Hexagonal Fortress Courtyard & Solid Curtain Walls
+      const innerR = hexRadius - 8.5 * s;
       targetCtx.beginPath();
-      targetCtx.moveTo(0, -10);
-      targetCtx.lineTo(30, 8);
-      targetCtx.lineTo(0, 24.5);
-      targetCtx.lineTo(-30, 8);
-      targetCtx.closePath();
-      targetCtx.fill();
-
-      // 3. Rear enclosing curtain wall (wraps behind the towers to form a complete walled fortress)
-      if (!wallsRuined) {
-        // Left rear wall segment
-        targetCtx.fillStyle = wallMid;
-        targetCtx.strokeStyle = trimCol;
-        targetCtx.lineWidth = 1.15;
-        targetCtx.beginPath();
-        targetCtx.moveTo(-24, 6);
-        targetCtx.lineTo(-24, -1.5);
-        targetCtx.lineTo(0, -10.5);
-        targetCtx.lineTo(24, -1.5);
-        targetCtx.lineTo(24, 6);
-        targetCtx.closePath();
-        targetCtx.fill();
-        targetCtx.stroke();
-      } else {
-        // Crumbled rear perimeter wall stubs
-        targetCtx.fillStyle = '#57534e';
-        targetCtx.strokeStyle = '#292524';
-        targetCtx.lineWidth = 1.05;
-        targetCtx.beginPath();
-        targetCtx.moveTo(-23, 5.5);
-        targetCtx.lineTo(-22, 1);
-        targetCtx.lineTo(-14, -2);
-        targetCtx.lineTo(-9, 1.5);
-        targetCtx.lineTo(-2, -4);
-        targetCtx.lineTo(6, -1);
-        targetCtx.lineTo(13, -3.5);
-        targetCtx.lineTo(22, 1.5);
-        targetCtx.lineTo(23, 5.5);
-        targetCtx.closePath();
-        targetCtx.fill();
-        targetCtx.stroke();
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI / 3) * i;
+        const px = innerR * Math.cos(a);
+        const py = innerR * Math.sin(a);
+        if (i === 0) targetCtx.moveTo(px, py);
+        else targetCtx.lineTo(px, py);
       }
+      targetCtx.closePath();
+      targetCtx.fillStyle = open ? 'rgba(28, 25, 23, 0.55)' : pal.castleKeep;
+      targetCtx.fill();
+      targetCtx.strokeStyle = open ? '#57534e' : trimCol;
+      targetCtx.lineWidth = 1.4 * s;
+      targetCtx.stroke();
 
-      // Helper: draw one crisp architectural chess-rook-inspired 2.5D castle tower (standing OR ruins)
-      const drawArchTower = (cx, baseY, halfW, h, standing, isCenter) => {
-        const tilt = 2.6; // subtle 2.5D front-edge drop for gentle isometric depth
-        if (standing) {
-          const splitX = cx + halfW * 0.24; // lit left/front face + shaded right side face
-          const topY = baseY - h;
+      // 3. Draw all 6 perimeter edges: 3 solid fortified walls + 3 directional gates
+      for (let dir = 0; dir < 6; dir++) {
+        const gIdx = gateDirs.indexOf(dir);
+        const visAng = DIR_ANGLES[dir] + (flipped ? Math.PI : 0);
 
-          // Left (lit) shaft face
-          targetCtx.beginPath();
-          targetCtx.moveTo(cx - halfW, baseY);
-          targetCtx.lineTo(splitX, baseY + tilt);
-          targetCtx.lineTo(splitX, topY + tilt);
-          targetCtx.lineTo(cx - halfW, topY);
-          targetCtx.closePath();
-          targetCtx.fillStyle = wallLit;
-          targetCtx.fill();
+        targetCtx.save();
+        targetCtx.rotate(visAng);
 
-          // Right (shaded) shaft face
-          targetCtx.beginPath();
-          targetCtx.moveTo(splitX, baseY + tilt);
-          targetCtx.lineTo(cx + halfW, baseY);
-          targetCtx.lineTo(cx + halfW, topY);
-          targetCtx.lineTo(splitX, topY + tilt);
-          targetCtx.closePath();
-          targetCtx.fillStyle = wallDark;
-          targetCtx.fill();
+        if (gIdx === -1) {
+          // SOLID WALL EDGE (impenetrable side — thick crenellated stone rampart)
+          const edgeX = apothem - 4.2 * s;
+          const halfSpan = (hexRadius - 4) * 0.44;
+          targetCtx.fillStyle = open ? '#57534e' : wallDark;
+          targetCtx.strokeStyle = open ? '#292524' : trimCol;
+          targetCtx.lineWidth = 1.15 * s;
+          targetCtx.fillRect(edgeX - 3.6 * s, -halfSpan, 6.2 * s, halfSpan * 2);
+          targetCtx.strokeRect(edgeX - 3.6 * s, -halfSpan, 6.2 * s, halfSpan * 2);
 
-          // Clean outer shaft trim outline & vertical corner ridge
-          targetCtx.strokeStyle = trimCol;
-          targetCtx.lineWidth = 1.25;
-          targetCtx.beginPath();
-          targetCtx.moveTo(cx - halfW, baseY);
-          targetCtx.lineTo(splitX, baseY + tilt);
-          targetCtx.lineTo(cx + halfW, baseY);
-          targetCtx.lineTo(cx + halfW, topY);
-          targetCtx.lineTo(splitX, topY + tilt);
-          targetCtx.lineTo(cx - halfW, topY);
-          targetCtx.closePath();
-          targetCtx.stroke();
-
-          targetCtx.beginPath();
-          targetCtx.moveTo(splitX, topY + tilt);
-          targetCtx.lineTo(splitX, baseY + tilt);
-          targetCtx.lineWidth = 0.95;
-          targetCtx.stroke();
-
-          // Crisp flared battlement crown collar + 3 SHARP SQUARE CRENELLATION TEETH (like a classic chess rook)
-          const cw = halfW + 1.4;
-          const collarH = 3.0;
-          const toothH = isCenter ? 3.8 : 3.2;
-          const cyBot = topY + 1.0;
-          const cyTop = cyBot - collarH;
-
-          // Dark parapet shadow band directly under crown lip
-          targetCtx.fillStyle = 'rgba(0,0,0,0.32)';
-          targetCtx.fillRect(cx - halfW + 0.5, cyBot, halfW * 2 - 1, 1.8);
-
-          // Single clean flat-crenellated crown silhouette with 3 sharp rectangular merlons and 2 deep notches
-          const leftX = cx - cw;
-          const rightX = cx + cw;
-          const totalW = cw * 2;
-          const seg = totalW / 5; // [tooth][gap][tooth][gap][tooth]
-
-          targetCtx.beginPath();
-          targetCtx.moveTo(leftX, cyBot);
-          targetCtx.lineTo(leftX, cyTop - toothH);
-          targetCtx.lineTo(leftX + seg, cyTop - toothH);
-          targetCtx.lineTo(leftX + seg, cyTop);
-          targetCtx.lineTo(leftX + seg * 2, cyTop);
-          targetCtx.lineTo(leftX + seg * 2, cyTop - toothH);
-          targetCtx.lineTo(leftX + seg * 3, cyTop - toothH);
-          targetCtx.lineTo(leftX + seg * 3, cyTop);
-          targetCtx.lineTo(leftX + seg * 4, cyTop);
-          targetCtx.lineTo(leftX + seg * 4, cyTop - toothH);
-          targetCtx.lineTo(rightX, cyTop - toothH);
-          targetCtx.lineTo(rightX, cyBot);
-          targetCtx.closePath();
-
-          // Two-tone fill: lit front-left + shaded right crown band
-          targetCtx.fillStyle = wallLit;
-          targetCtx.fill();
-
-          // Subtle shaded right flank of the battlement crown
-          targetCtx.save();
-          targetCtx.clip();
-          targetCtx.fillStyle = wallDark;
-          targetCtx.fillRect(splitX, cyTop - toothH - 1, cw * 2, collarH + toothH + 3);
-          targetCtx.restore();
-
-          // Sharp trim outline around the entire crenellated crown
-          targetCtx.strokeStyle = trimCol;
-          targetCtx.lineWidth = 1.25;
-          targetCtx.stroke();
-
-          // Architectural windows & center keep pennant
-          targetCtx.fillStyle = slitCol;
-          const winX = cx - halfW * 0.36;
-          const winY = topY + h * 0.30;
-          // Arched tall arrow-slit window
-          targetCtx.beginPath();
-          targetCtx.arc(winX, winY, 1.35, Math.PI, 0);
-          targetCtx.lineTo(winX + 1.35, winY + (isCenter ? 4.8 : 3.8));
-          targetCtx.lineTo(winX - 1.35, winY + (isCenter ? 4.8 : 3.8));
-          targetCtx.closePath();
-          targetCtx.fill();
-
-          if (isCenter) {
-            // Crisp heraldic banner pennant atop the central keep tower
-            const flagBaseY = cyTop - toothH;
-            targetCtx.strokeStyle = trimCol;
-            targetCtx.lineWidth = 1.3;
-            targetCtx.beginPath();
-            targetCtx.moveTo(cx, flagBaseY);
-            targetCtx.lineTo(cx, flagBaseY - 7.5);
-            targetCtx.stroke();
-            targetCtx.fillStyle = trimCol;
-            targetCtx.beginPath();
-            targetCtx.moveTo(cx, flagBaseY - 7.5);
-            targetCtx.lineTo(cx + 6.5, flagBaseY - 5.3);
-            targetCtx.lineTo(cx, flagBaseY - 3.1);
-            targetCtx.closePath();
-            targetCtx.fill();
+          // Crisp battlement merlons along the solid wall so it reads distinctly from gates
+          if (!open) {
+            targetCtx.fillStyle = wallLit;
+            for (const my of [-halfSpan * 0.65, 0, halfSpan * 0.65]) {
+              targetCtx.fillRect(edgeX - 2.2 * s, my - 2.3 * s, 3.6 * s, 4.6 * s);
+            }
           }
         } else {
-          // CRUMBLED RUIN TOWER — unmistakable low jagged broken stone shell + rubble
-          const rh = h * 0.34;
-          const splitX = cx + halfW * 0.2;
-          const ruinLit = '#8c857d';
-          const ruinDark = '#524c46';
-          const ruinInner = '#1c1917';
-          const ruinEdge = '#292524';
+          // DIRECTIONAL GATE EDGE
+          const intact = gates[gIdx] > 0;
+          const edgeX = apothem - 3.2 * s;
 
-          // Dark recessed hollow interior
-          targetCtx.beginPath();
-          targetCtx.moveTo(cx - halfW * 0.85, baseY - rh * 0.45);
-          targetCtx.lineTo(cx, baseY - rh * 0.85);
-          targetCtx.lineTo(cx + halfW * 0.85, baseY - rh * 0.35);
-          targetCtx.lineTo(splitX, baseY + tilt - rh * 0.25);
-          targetCtx.closePath();
-          targetCtx.fillStyle = ruinInner;
-          targetCtx.fill();
+          if (intact) {
+            // Intact Fortified Gatehouse: flanking stone gateposts + prominent amber/timber double-doors
+            // Dark recessed gate threshold behind doors
+            targetCtx.fillStyle = '#181410';
+            targetCtx.fillRect(edgeX - 6.8 * s, -11.5 * s, 9.6 * s, 23 * s);
 
-          // Left jagged broken wall stub
-          targetCtx.beginPath();
-          targetCtx.moveTo(cx - halfW, baseY);
-          targetCtx.lineTo(splitX, baseY + tilt);
-          targetCtx.lineTo(splitX, baseY + tilt - rh * 0.62);
-          targetCtx.lineTo(cx - halfW * 0.28, baseY - rh * 0.40);
-          targetCtx.lineTo(cx - halfW * 0.62, baseY - rh * 1.15);
-          targetCtx.lineTo(cx - halfW, baseY - rh * 0.82);
-          targetCtx.closePath();
-          targetCtx.fillStyle = ruinLit;
-          targetCtx.fill();
-          targetCtx.strokeStyle = ruinEdge;
-          targetCtx.lineWidth = 1.1;
-          targetCtx.stroke();
+            // Flanking masonry gate towers/posts
+            targetCtx.fillStyle = wallLit;
+            targetCtx.strokeStyle = trimCol;
+            targetCtx.lineWidth = 1.1 * s;
+            targetCtx.fillRect(edgeX - 6.2 * s, -13.5 * s, 8.2 * s, 4.4 * s);
+            targetCtx.strokeRect(edgeX - 6.2 * s, -13.5 * s, 8.2 * s, 4.4 * s);
+            targetCtx.fillRect(edgeX - 6.2 * s, 9.1 * s, 8.2 * s, 4.4 * s);
+            targetCtx.strokeRect(edgeX - 6.2 * s, 9.1 * s, 8.2 * s, 4.4 * s);
 
-          // Right jagged collapsed wall stub
-          targetCtx.beginPath();
-          targetCtx.moveTo(splitX, baseY + tilt);
-          targetCtx.lineTo(cx + halfW, baseY);
-          targetCtx.lineTo(cx + halfW, baseY - rh * 0.34);
-          targetCtx.lineTo(cx + halfW * 0.56, baseY - rh * 0.70);
-          targetCtx.lineTo(splitX, baseY + tilt - rh * 0.62);
-          targetCtx.closePath();
-          targetCtx.fillStyle = ruinDark;
-          targetCtx.fill();
-          targetCtx.strokeStyle = ruinEdge;
-          targetCtx.lineWidth = 1.1;
-          targetCtx.stroke();
+            // Bold wooden/bronze double gate doors with iron bands & gold rim
+            targetCtx.fillStyle = '#d97706';
+            targetCtx.strokeStyle = '#fde047';
+            targetCtx.lineWidth = 1.55 * s;
+            targetCtx.beginPath();
+            targetCtx.roundRect(edgeX - 4.4 * s, -9.2 * s, 7.2 * s, 18.4 * s, 1.8 * s);
+            targetCtx.fill();
+            targetCtx.stroke();
 
-          // Structural fracture crack
-          targetCtx.strokeStyle = '#1c1917';
-          targetCtx.lineWidth = 1.0;
-          targetCtx.beginPath();
-          targetCtx.moveTo(cx - halfW * 0.52, baseY - rh * 0.90);
-          targetCtx.lineTo(cx - halfW * 0.36, baseY - rh * 0.22);
-          targetCtx.lineTo(cx - halfW * 0.48, baseY + 1.0);
-          targetCtx.stroke();
+            // Center double-door seam & dark iron cross-bars
+            targetCtx.strokeStyle = '#451a03';
+            targetCtx.lineWidth = 1.45 * s;
+            targetCtx.beginPath();
+            targetCtx.moveTo(edgeX - 4.2 * s, 0);
+            targetCtx.lineTo(edgeX + 2.6 * s, 0);
+            targetCtx.moveTo(edgeX - 2.4 * s, -8.5 * s);
+            targetCtx.lineTo(edgeX - 2.4 * s, 8.5 * s);
+            targetCtx.moveTo(edgeX + 0.4 * s, -8.5 * s);
+            targetCtx.lineTo(edgeX + 0.4 * s, 8.5 * s);
+            targetCtx.stroke();
 
-          // Scattered masonry rubble blocks
-          const rubble = [
-            { dx: -halfW * 0.78, dy: 2.8, w: 3.8, h: 2.3, col: '#a8a29e' },
-            { dx: halfW * 0.62, dy: 2.6, w: 4.1, h: 2.4, col: '#78716c' },
-            { dx: 0.5, dy: 4.2, w: 3.4, h: 2.1, col: '#a8a29e' }
-          ];
-          for (const rb of rubble) {
-            targetCtx.fillStyle = rb.col;
+            // Outward-facing golden gate chevron tab so adjacent gate hex is unmistakable
+            targetCtx.fillStyle = '#fde047';
+            targetCtx.beginPath();
+            targetCtx.moveTo(edgeX + 4.4 * s, 0);
+            targetCtx.lineTo(edgeX + 1.4 * s, -3.4 * s);
+            targetCtx.lineTo(edgeX + 1.4 * s, 3.4 * s);
+            targetCtx.closePath();
+            targetCtx.fill();
+          } else {
+            // Destroyed / Breached Gate: dark open gap, broken stone stubs, & crisp crimson X
+            targetCtx.fillStyle = '#1c1917';
+            targetCtx.fillRect(edgeX - 6.5 * s, -10.5 * s, 9.5 * s, 21 * s);
+
+            // Jagged broken gatepost stubs
+            targetCtx.fillStyle = '#78716c';
             targetCtx.strokeStyle = '#292524';
-            targetCtx.lineWidth = 0.75;
-            targetCtx.fillRect(cx + rb.dx - rb.w / 2, baseY + rb.dy - rb.h / 2, rb.w, rb.h);
-            targetCtx.strokeRect(cx + rb.dx - rb.w / 2, baseY + rb.dy - rb.h / 2, rb.w, rb.h);
+            targetCtx.lineWidth = 0.9 * s;
+            targetCtx.fillRect(edgeX - 5.5 * s, -13.0 * s, 6.2 * s, 3.6 * s);
+            targetCtx.strokeRect(edgeX - 5.5 * s, -13.0 * s, 6.2 * s, 3.6 * s);
+            targetCtx.fillRect(edgeX - 5.5 * s, 9.4 * s, 6.2 * s, 3.6 * s);
+            targetCtx.strokeRect(edgeX - 5.5 * s, 9.4 * s, 6.2 * s, 3.6 * s);
+
+            // Rubble stones in breach
+            targetCtx.fillStyle = '#a8a29e';
+            targetCtx.fillRect(edgeX - 3.0 * s, -6.2 * s, 3.2 * s, 2.4 * s);
+            targetCtx.fillRect(edgeX - 1.5 * s, 4.0 * s, 3.4 * s, 2.2 * s);
+
+            // Crisp red X marking destroyed gate
+            targetCtx.strokeStyle = '#ef4444';
+            targetCtx.lineWidth = 2.1 * s;
+            targetCtx.lineCap = 'round';
+            const xr = 3.8 * s;
+            const xc = edgeX - 1.2 * s;
+            targetCtx.beginPath();
+            targetCtx.moveTo(xc - xr, -xr);
+            targetCtx.lineTo(xc + xr, xr);
+            targetCtx.moveTo(xc + xr, -xr);
+            targetCtx.lineTo(xc - xr, xr);
+            targetCtx.stroke();
           }
         }
-      };
 
-      // 4. Draw the 3 distinct Castle Towers rising inside the walled fortress
-      // Middle keep tower (tallest, back-center) — crumbles 3rd & last
-      drawArchTower(0, 3.5, 7.6, 21.5, centerStanding, true);
-      // Left corner tower — crumbles 1st
-      drawArchTower(-17.5, 10.5, 5.8, 16.5, leftStanding, false);
-      // Right corner tower — crumbles 2nd
-      drawArchTower(17.5, 10.5, 5.8, 16.5, rightStanding, false);
+        targetCtx.restore();
+      }
 
-      // 5. Enclosing Front Fortress Curtain Wall & Arched Gatehouse (wraps around all 3 towers!)
-      if (!wallsRuined) {
-        const wallH = 9.5;
-        // Helper to draw a crenellated front wall wing from (x1, y1) to (x2, y2)
-        const drawCrenellatedFrontWing = (x1, y1, x2, y2, fillCol, steps = 3) => {
-          targetCtx.beginPath();
-          targetCtx.moveTo(x1, y1);
-          targetCtx.lineTo(x2, y2);
-          targetCtx.lineTo(x2, y2 - wallH);
-          // Stepped crenellations along top edge from right-to-left (x2 -> x1)
-          const totalSegs = steps * 2 - 1;
-          const notch = 2.3;
-          for (let i = 0; i < totalSegs; i++) {
-            const tA = i / totalSegs;
-            const tB = (i + 1) / totalSegs;
-            const ax = x2 + (x1 - x2) * tA;
-            const ay = y2 + (y1 - y2) * tA;
-            const bx = x2 + (x1 - x2) * tB;
-            const by = y2 + (y1 - y2) * tB;
-            const up = (i % 2 === 0) ? notch : 0;
-            targetCtx.lineTo(ax, ay - wallH - up);
-            targetCtx.lineTo(bx, by - wallH - up);
-          }
-          targetCtx.lineTo(x1, y1 - wallH);
-          targetCtx.closePath();
-          targetCtx.fillStyle = fillCol;
-          targetCtx.fill();
-          targetCtx.strokeStyle = trimCol;
-          targetCtx.lineWidth = 1.2;
-          targetCtx.stroke();
-        };
+      // 4. Crisp Minimalist Central Keep (chess-rook tower inside the fortress)
+      targetCtx.scale(s, s);
+      if (!open) {
+        // Grounded shadow
+        targetCtx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, 10.5, 13.5, 5.2, 0, 0, Math.PI * 2);
+        targetCtx.fill();
 
-        // Left & right angled fortress ramparts wrapping cleanly around the base
-        drawCrenellatedFrontWing(-23.5, 11.2, 0, 19.5, wallLit, 3);
-        drawCrenellatedFrontWing(0, 19.5, 23.5, 11.2, wallDark, 3);
+        // Keep tower shaft (2-tone minimalist shading)
+        const kw = 9.5;
+        const kh = 17.5;
+        const baseY = 9.5;
+        const topY = baseY - kh;
+        const splitX = 2.4;
 
-        // Central arched fortress gateway / portcullis at front bastion
-        targetCtx.fillStyle = '#0f1110';
+        targetCtx.beginPath();
+        targetCtx.moveTo(-kw, baseY);
+        targetCtx.lineTo(splitX, baseY + 2.2);
+        targetCtx.lineTo(splitX, topY + 2.2);
+        targetCtx.lineTo(-kw, topY);
+        targetCtx.closePath();
+        targetCtx.fillStyle = wallLit;
+        targetCtx.fill();
+
+        targetCtx.beginPath();
+        targetCtx.moveTo(splitX, baseY + 2.2);
+        targetCtx.lineTo(kw, baseY);
+        targetCtx.lineTo(kw, topY);
+        targetCtx.lineTo(splitX, topY + 2.2);
+        targetCtx.closePath();
+        targetCtx.fillStyle = wallDark;
+        targetCtx.fill();
+
         targetCtx.strokeStyle = trimCol;
         targetCtx.lineWidth = 1.25;
         targetCtx.beginPath();
-        targetCtx.moveTo(-4.2, 18.2);
-        targetCtx.lineTo(-4.2, 13.6);
-        targetCtx.arc(0, 13.6, 4.2, Math.PI, 0);
-        targetCtx.lineTo(4.2, 18.2);
+        targetCtx.moveTo(-kw, baseY);
+        targetCtx.lineTo(splitX, baseY + 2.2);
+        targetCtx.lineTo(kw, baseY);
+        targetCtx.lineTo(kw, topY);
+        targetCtx.lineTo(splitX, topY + 2.2);
+        targetCtx.lineTo(-kw, topY);
+        targetCtx.closePath();
+        targetCtx.stroke();
+
+        // Sharp crenellated rook battlement crown (3 rectangular merlons)
+        const cw = kw + 1.6;
+        const cyBot = topY + 0.8;
+        const cyTop = cyBot - 2.8;
+        const toothH = 3.6;
+        const seg = (cw * 2) / 5;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-cw, cyBot);
+        targetCtx.lineTo(-cw, cyTop - toothH);
+        targetCtx.lineTo(-cw + seg, cyTop - toothH);
+        targetCtx.lineTo(-cw + seg, cyTop);
+        targetCtx.lineTo(-cw + seg * 2, cyTop);
+        targetCtx.lineTo(-cw + seg * 2, cyTop - toothH);
+        targetCtx.lineTo(-cw + seg * 3, cyTop - toothH);
+        targetCtx.lineTo(-cw + seg * 3, cyTop);
+        targetCtx.lineTo(-cw + seg * 4, cyTop);
+        targetCtx.lineTo(-cw + seg * 4, cyTop - toothH);
+        targetCtx.lineTo(cw, cyTop - toothH);
+        targetCtx.lineTo(cw, cyBot);
+        targetCtx.closePath();
+        targetCtx.fillStyle = wallLit;
+        targetCtx.fill();
+        targetCtx.save();
+        targetCtx.clip();
+        targetCtx.fillStyle = wallDark;
+        targetCtx.fillRect(splitX, cyTop - toothH - 1, cw * 2, 10);
+        targetCtx.restore();
+        targetCtx.strokeStyle = trimCol;
+        targetCtx.lineWidth = 1.25;
+        targetCtx.stroke();
+
+        // Arched arrow slit & heraldic banner pennant
+        targetCtx.fillStyle = slitCol;
+        targetCtx.beginPath();
+        targetCtx.arc(-3.2, topY + 6.5, 1.6, Math.PI, 0);
+        targetCtx.lineTo(-1.6, topY + 12.2);
+        targetCtx.lineTo(-4.8, topY + 12.2);
         targetCtx.closePath();
         targetCtx.fill();
-        targetCtx.stroke();
 
-        // Subtle portcullis grille lines inside the gate arch
+        const flagBaseY = cyTop - toothH;
         targetCtx.strokeStyle = trimCol;
-        targetCtx.lineWidth = 0.7;
-        targetCtx.globalAlpha = 0.65;
+        targetCtx.lineWidth = 1.3;
         targetCtx.beginPath();
-        targetCtx.moveTo(-1.5, 9.8); targetCtx.lineTo(-1.5, 18.0);
-        targetCtx.moveTo(1.5, 9.8); targetCtx.lineTo(1.5, 18.0);
-        targetCtx.moveTo(-3.8, 13.8); targetCtx.lineTo(3.8, 13.8);
+        targetCtx.moveTo(0, flagBaseY);
+        targetCtx.lineTo(0, flagBaseY - 7.5);
         targetCtx.stroke();
-        targetCtx.globalAlpha = 1;
-
-        // Subtle battle cracks on the wall when side towers have already fallen
-        if (!leftStanding) {
-          targetCtx.strokeStyle = '#1c1917';
-          targetCtx.lineWidth = 1.1;
-          targetCtx.beginPath();
-          targetCtx.moveTo(-14.5, 9.5);
-          targetCtx.lineTo(-12.5, 13.2);
-          targetCtx.lineTo(-13.8, 15.6);
-          targetCtx.stroke();
-        }
-        if (!rightStanding) {
-          targetCtx.strokeStyle = '#1c1917';
-          targetCtx.lineWidth = 1.1;
-          targetCtx.beginPath();
-          targetCtx.moveTo(14.5, 9.5);
-          targetCtx.lineTo(12.2, 13.0);
-          targetCtx.lineTo(13.6, 15.4);
-          targetCtx.stroke();
-        }
+        targetCtx.fillStyle = trimCol;
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, flagBaseY - 7.5);
+        targetCtx.lineTo(6.8, flagBaseY - 5.2);
+        targetCtx.lineTo(0, flagBaseY - 2.9);
+        targetCtx.closePath();
+        targetCtx.fill();
       } else {
-        // RUINED FRONT FORTRESS WALLS — collapsed masonry with a wide breached entry gap!
-        // Left crumbled wall wing
+        // Crumbled Central Keep Ruins + Crisp OPEN Badge
         targetCtx.fillStyle = '#78716c';
         targetCtx.strokeStyle = '#292524';
         targetCtx.lineWidth = 1.1;
         targetCtx.beginPath();
-        targetCtx.moveTo(-23.5, 11.2);
-        targetCtx.lineTo(-6.5, 17.2);
-        targetCtx.lineTo(-7.2, 13.2);
-        targetCtx.lineTo(-12.5, 12.8);
-        targetCtx.lineTo(-15.2, 8.6);
-        targetCtx.lineTo(-20.2, 9.2);
-        targetCtx.lineTo(-23.5, 6.2);
+        targetCtx.moveTo(-11, 7);
+        targetCtx.lineTo(-10, -3);
+        targetCtx.lineTo(-4, -7);
+        targetCtx.lineTo(0, -2);
+        targetCtx.lineTo(6, -6);
+        targetCtx.lineTo(11, -1);
+        targetCtx.lineTo(11, 7);
         targetCtx.closePath();
         targetCtx.fill();
         targetCtx.stroke();
 
-        // Right crumbled wall wing
-        targetCtx.fillStyle = '#524c46';
-        targetCtx.beginPath();
-        targetCtx.moveTo(23.5, 11.2);
-        targetCtx.lineTo(6.5, 17.2);
-        targetCtx.lineTo(7.4, 13.6);
-        targetCtx.lineTo(12.2, 11.8);
-        targetCtx.lineTo(15.6, 9.2);
-        targetCtx.lineTo(19.8, 9.5);
-        targetCtx.lineTo(23.5, 6.6);
-        targetCtx.closePath();
-        targetCtx.fill();
-        targetCtx.stroke();
-
-        // Breached rubble stones scattered across the ruined gateway
-        const gateRubble = [
-          { x: -4.2, y: 16.5, w: 4.0, h: 2.3, col: '#a8a29e' },
-          { x: 3.8, y: 16.8, w: 4.2, h: 2.4, col: '#78716c' },
-          { x: 0.2, y: 18.8, w: 4.6, h: 2.2, col: '#8c857d' }
-        ];
-        for (const gr of gateRubble) {
-          targetCtx.fillStyle = gr.col;
-          targetCtx.strokeStyle = '#292524';
-          targetCtx.lineWidth = 0.75;
-          targetCtx.fillRect(gr.x - gr.w / 2, gr.y - gr.h / 2, gr.w, gr.h);
-          targetCtx.strokeRect(gr.x - gr.w / 2, gr.y - gr.h / 2, gr.w, gr.h);
-        }
-
-        // Crisp OPEN badge when all 3 towers & walls have crumbled into ruins
-        targetCtx.fillStyle = 'rgba(17, 20, 18, 0.90)';
+        targetCtx.fillStyle = 'rgba(17, 20, 18, 0.92)';
         targetCtx.strokeStyle = '#fde047';
-        targetCtx.lineWidth = 1.3;
+        targetCtx.lineWidth = 1.35;
         targetCtx.beginPath();
-        targetCtx.roundRect(-18, 12.5, 36, 13, 4);
+        targetCtx.roundRect(-18, -6.5, 36, 13, 4);
         targetCtx.fill();
         targetCtx.stroke();
         targetCtx.fillStyle = '#fde047';
         targetCtx.font = '800 8.5px Inter, sans-serif';
         targetCtx.textAlign = 'center';
         targetCtx.textBaseline = 'middle';
-        targetCtx.fillText('OPEN', 0, 19.3);
+        targetCtx.fillText('OPEN', 0, 0.3);
       }
 
       targetCtx.restore();
@@ -5283,8 +5218,7 @@
     function drawCastle(team, castle) {
       const p = hexToView(castle.c, castle.r);
       const pal = getTeamPalette(team);
-      const intactCount = getCastleIntactTowers(castle);
-      drawCastleGraphic(ctx, p.x, p.y, HEX_SIZE, pal, intactCount);
+      drawCastleGraphic(ctx, p.x, p.y, HEX_SIZE, pal, castle.gates, castle.gateDirs, isBoardFlipped());
     }
 
     function drawUnitIconShape(targetCtx, type, iconFill, discFill, opts = {}) {
@@ -5638,7 +5572,7 @@
       }
       bar.classList.remove('hidden');
       const rem = getRemainingMP(sel);
-      document.getElementById('unit-info-title').textContent = `${getTeamDisplayName(sel.team)} ${unitLabel(sel.type)}`;
+      document.getElementById('unit-info-title').textContent = `${getTeamColorName(sel.team)} ${unitLabel(sel.type)}`;
       const hpEl = document.getElementById('unit-info-hp');
       hpEl.textContent = sel.hp === 2 ? 'Healthy' : 'Damaged';
       hpEl.className = sel.hp === 2
@@ -5746,7 +5680,7 @@
           return;
         }
         const pal = getTeamPalette(team);
-        const teamLabel = getTeamDisplayName(team);
+        const teamLabel = getTeamColorName(team);
         const remRecent = { ...(recentCounts[team] || {}) };
         listEl.innerHTML = killed.map(type => {
           const isJustCaptured = (remRecent[type] || 0) > 0;
@@ -5883,18 +5817,13 @@
           lblEl.textContent = `♜ ${getTeamShortHudName(team)}`;
         }
         const dotsEl = document.getElementById(dotsId);
-        const intact = getCastleIntactTowers(castle);
-        // Display towers in visual castle order: Left (crumbles 1st), Center (crumbles last), Right (crumbles 2nd)
-        const towerSlots = [
-          { standing: intact >= 3, tall: false, label: 'Left tower' },
-          { standing: intact >= 1, tall: true, label: 'Middle tower' },
-          { standing: intact >= 2, tall: false, label: 'Right tower' }
-        ];
-        dotsEl.innerHTML = towerSlots.map(t => {
-          if (t.standing) {
-            return `<span title="${t.label}: standing" style="color:#f3c64f; font-size:${t.tall ? '12px' : '10px'}; line-height:1; font-weight:800;">♜</span>`;
+        dotsEl.innerHTML = castle.gates.map((hp, i) => {
+          const dIdx = isBoardFlipped() ? oppositeDir(castle.gateDirs[i]) : castle.gateDirs[i];
+          const dirLbl = DIR_NAMES[dIdx] || `Gate ${i + 1}`;
+          if (hp > 0) {
+            return `<span title="${dirLbl} Gate: intact" style="display:inline-block; width:8px; height:10px; border-radius:2px 2px 1px 1px; background:#d97706; border:1.5px solid #fde047;"></span>`;
           }
-          return `<span title="${t.label}: crumbled ruins" style="color:#ef4444; font-size:9px; line-height:1; font-weight:800;">✕</span>`;
+          return `<span title="${dirLbl} Gate: destroyed" style="color:#ef4444; font-size:10px; line-height:1; font-weight:800;">✕</span>`;
         }).join('');
         const siegeEl = document.getElementById(siegeId);
         if (castle.siegeTurns > 0) {
@@ -5970,7 +5899,24 @@
           }
         }
         if (activeHighlights.gateAttacks.has(k)) {
-          const info = activeHighlights.gateAttacks.get(k);
+          let info = activeHighlights.gateAttacks.get(k);
+          if (info.candidates && info.candidates.length > 1) {
+            const cas = state.castles[info.team];
+            const cp = hexToView(hex.c, hex.r);
+            const tapAng = Math.atan2(w.y - cp.y, w.x - cp.x);
+            let bestCand = info.candidates[0];
+            let bestDiff = Infinity;
+            for (const cand of info.candidates) {
+              const gAng = getVisualAngle(cas.gateDirs[cand.gateIdx]);
+              let diff = Math.abs(tapAng - gAng);
+              while (diff > Math.PI) diff = Math.abs(diff - Math.PI * 2);
+              if (diff < bestDiff) {
+                bestDiff = diff;
+                bestCand = cand;
+              }
+            }
+            info = bestCand;
+          }
           executeGateAttack(sel, info.team, info.gateIdx, info, false);
           return;
         }
@@ -6855,8 +6801,9 @@
         }
         const cas = getCastleAt(cc, cr);
         if (cas && cas.team === enemyTeam && !enemyCastleOpen) {
-          const intactCount = getCastleIntactTowers(enemyCastle);
-          if (intactCount > 0) {
+          const gIdx = getGateIndexAtDir(enemyCastle, oppositeDir(facing));
+          if (gIdx !== -1 && enemyCastle.gates[gIdx] > 0) {
+            const intactCount = getCastleIntactGates(enemyCastle);
             bonus = Math.max(bonus, intactCount === 1 ? 230 : 170);
           }
         }
@@ -6871,11 +6818,11 @@
       const myCastleOpen = isCastleOpen(myCastle);
       const enemyCastle = state.castles[enemyTeam];
       const enemyCastleOpen = isCastleOpen(enemyCastle);
-      const myIntactGates = getCastleIntactTowers(myCastle);
-      const enemyIntactGates = getCastleIntactTowers(enemyCastle);
+      const myIntactGates = getCastleIntactGates(myCastle);
+      const enemyIntactGates = getCastleIntactGates(enemyCastle);
 
-      const enemyCastleAdjHexes = getCastleAdjacentHexes(enemyCastle);
-      const distToEnemyGates = computeLandBFS(enemyCastleAdjHexes, aiTeam);
+      const enemyGateHexes = enemyCastleOpen ? getAllGateHexes(enemyCastle) : getIntactGateHexes(enemyCastle);
+      const distToEnemyGates = computeLandBFS(enemyGateHexes, aiTeam);
 
       const threateningEnemies = state.units.filter(e =>
         e.team === enemyTeam && hexDistance(e.c, e.r, myCastle.c, myCastle.r) <= 3
@@ -6890,13 +6837,13 @@
       const distToAnyEnemy = computeLandBFS(allEnemyHexes, aiTeam);
 
       const intactEnemyGateAdjKeys = new Set();
-      let adjFriendlyToEnemyCastle = 0;
-      for (const adj of enemyCastleAdjHexes) {
-        if (!enemyCastleOpen) intactEnemyGateAdjKeys.add(keyOf(adj.c, adj.r));
-        const occ = getUnitAt(adj.c, adj.r);
-        if (occ && occ.team === aiTeam) adjFriendlyToEnemyCastle++;
+      let occupiedIntactGates = 0;
+      for (const gh of getIntactGateHexes(enemyCastle)) {
+        intactEnemyGateAdjKeys.add(keyOf(gh.c, gh.r));
+        const occ = getUnitAt(gh.c, gh.r);
+        if (occ && occ.team === aiTeam) occupiedIntactGates++;
       }
-      const besiegedCount = Math.min(3, (3 - enemyIntactGates) + adjFriendlyToEnemyCastle);
+      const remainingGatesForSiege = Math.max(0, enemyIntactGates - occupiedIntactGates);
 
       const dangerMap = computeEnemyDangerMap(enemyTeam);
       const myRangedUnits = state.units.filter(x => x.team === aiTeam && (x.type === 'archer' || x.type === 'catapult'));
@@ -7029,24 +6976,27 @@
         }
 
         // 3. Gate Attacks (1-hit destruction!)
-        for (const [k, info] of actions.gateAttacks.entries()) {
+        for (const [k, rawInfo] of actions.gateAttacks.entries()) {
           const [gc, gr] = k.split(',').map(Number);
-          let score = info.catapult ? 255 : (info.ranged ? 220 : 205);
-          if (enemyIntactGates === 1) {
-            score += 360; // Opens the castle immediately!
-          } else if (enemyIntactGates === 2) {
-            score += 65;
-          }
-          if (!info.ranged) {
-            const st = (info.approachPath && info.approachPath.length > 0)
-              ? info.approachPath[info.approachPath.length - 1]
-              : { c: u.c, r: u.r };
-            const gateThreat = assessHexThreat(u, st.c, st.r, dangerMap, cfg.dangerWeight);
-            if (gateThreat.isLethal && enemyIntactGates > 1) {
-              score -= myVal * 0.75 * cfg.dangerWeight;
+          const cands = (rawInfo.candidates && rawInfo.candidates.length > 0) ? rawInfo.candidates : [rawInfo];
+          for (const info of cands) {
+            let score = info.catapult ? 255 : (info.ranged ? 220 : 205);
+            if (enemyIntactGates === 1) {
+              score += 360; // Opens the castle immediately!
+            } else if (enemyIntactGates === 2) {
+              score += 65;
             }
+            if (!info.ranged) {
+              const st = (info.approachPath && info.approachPath.length > 0)
+                ? info.approachPath[info.approachPath.length - 1]
+                : { c: u.c, r: u.r };
+              const gateThreat = assessHexThreat(u, st.c, st.r, dangerMap, cfg.dangerWeight);
+              if (gateThreat.isLethal && enemyIntactGates > 1) {
+                score -= myVal * 0.75 * cfg.dangerWeight;
+              }
+            }
+            consider({ kind: 'gate', c: gc, r: gr, info }, score);
           }
-          consider({ kind: 'gate', c: gc, r: gr, info }, score);
         }
 
         // 4. Pillage & Heal (huge priority if healing saves unit from being in a lethal hex!)
@@ -7138,12 +7088,12 @@
             }
           }
 
-          // Siege hex adjacent to intact enemy gate
+          // Siege hex directly adjacent to an intact enemy gate
           if (intactEnemyGateAdjKeys.has(mk)) {
-            score += besiegedCount === 2 ? 195 : 85;
+            score += remainingGatesForSiege === 1 ? 210 : 90;
           }
           if (onEnemyGate && !intactEnemyGateAdjKeys.has(mk) && !curThreat.isLethal) {
-            score -= 70;
+            score -= 75;
           }
 
           // Castle defense priority
@@ -7999,7 +7949,7 @@
       matchupView: 'trample',  // 'trample' | 'counter' | 'chart'
       pillagedDemo: false,     // false = damaged on green; true = healed on grayish-brown
       castleMode: 'capture',   // 'capture' | 'siege'
-      castleTowersLeft: 3,     // 3 -> 2 -> 1 -> 0 interactive tower crumble demo
+      castleGatesLeft: 3,      // 3 -> 2 -> 1 -> 0 interactive 3-gate demo
       advancedMode: 'garrison' // 'garrison' | 'swap'
     };
 
@@ -8092,15 +8042,15 @@
         id: 'castles',
         navLabel: '7. Castles & Win',
         kicker: 'Step 7 of 8 · Winning the Game',
-        title: 'Castles, Towers & Victory',
-        lead: 'Each army guards a 3-tower castle that can be attacked from any angle. Every hit crumbles one tower into ruins—and there are two ways to win.',
-        stats: ['3 Towers per Castle', 'Attack from Any Angle', '2 Ways to Win'],
+        title: 'Castles, Gates & Victory',
+        lead: 'Each army guards a walled castle with 3 directional gates (the other 3 sides are solid walls). Break all 3 gates—or besiege them for 2 turns—to win.',
+        stats: ['3 Directional Gates', '1 Hit Destroys a Gate', '2 Ways to Win'],
         points: [
-          '<strong>Crumbling the 3 Towers:</strong> Any piece in range—melee or ranged—can attack the enemy castle from <strong>any angle</strong>. Each attack crumbles one tower into ruins: one side tower first, then the other side tower, and the middle tower last.',
-          '<strong>Win #1 — Castle Capture:</strong> Once all <strong>3 towers have crumbled</strong> into ruins, the castle turns <strong>OPEN</strong>—move any piece onto the enemy castle hex to win immediately.',
-          '<strong>Win #2 — 2-Turn Siege:</strong> Surround the enemy castle with enough adjacent units to match its remaining standing towers (3 units vs 3 towers, 2 vs 2, or 1 vs 1) and hold that siege for <strong>2 consecutive turns</strong>.'
+          '<strong>Destroying the 3 Gates:</strong> Attack any intact gate from its facing side—Pikemen and Knights from the adjacent gate hex, Archers facing it within 2 hexes, or a Cannon lined up straight at it. <strong>1 hit destroys that gate!</strong>',
+          '<strong>Win #1 — Castle Capture:</strong> Once all <strong>3 gates are destroyed</strong>, the castle turns <strong>OPEN</strong>—move any piece onto the enemy castle hex to win immediately.',
+          '<strong>Win #2 — 2-Turn Siege:</strong> Station your units directly adjacent to <strong>every remaining intact gate</strong> (all 3 gates, or both remaining gates if 1 is destroyed, etc.) and hold that siege for <strong>2 consecutive turns</strong>.'
         ],
-        tip: 'Try clicking "Attack Tower" below the diagram to watch each tower crumble into ruins and open the castle!'
+        tip: 'Try clicking "Destroy Gate" below the diagram—or switch to "2-Turn Siege" to see how gate positioning works!'
       },
       {
         id: 'advanced',
@@ -8110,7 +8060,7 @@
         lead: 'Once you know the core rules, these three tactical mechanics will help you control bridges, defend your castle, and move smoothly.',
         stats: ['Castle Garrisons', 'Friendly Swapping (⇄)', 'Partial Knight Moves'],
         points: [
-          '<strong>Castle Garrisons:</strong> Your pieces can pass through or shelter inside your own castle. Friendly Archers and Cannons inside can shoot outward. Enemy melee troops cannot attack inside until all 3 towers crumble—but <strong>enemy Archers and Cannons can still shoot</strong> units stationed inside!',
+          '<strong>Castle Garrisons:</strong> Your pieces can pass through or shelter inside your own castle. Friendly Archers and Cannons inside can shoot outward. Enemy melee troops cannot attack inside until all 3 gates are destroyed—but <strong>enemy Archers and Cannons can still shoot</strong> units stationed inside!',
           '<strong>Friendly Swapping (⇄):</strong> Move onto an adjacent teammate to swap places (both spend 1 MP). Great for pulling a wounded Pikeman off a bridge to heal while a fresh one steps in.',
           '<strong>Partial Knight Moves:</strong> If you move a Knight 1 hex and then click another piece, Siege selects that second piece instead of swapping. Click the Knight again if you want to finish its move.'
         ],
@@ -8148,7 +8098,7 @@
                 <th title="Archer">${miniRed('archer')}<div class="text-[10px] mt-0.5 text-zinc-300 font-semibold">Archer</div></th>
                 <th title="Knight">${miniRed('knight')}<div class="text-[10px] mt-0.5 text-zinc-300 font-semibold">Knight</div></th>
                 <th title="Cannon">${miniRed('catapult')}<div class="text-[10px] mt-0.5 text-zinc-300 font-semibold">Cannon</div></th>
-                <th><div class="text-sm leading-6">♜</div><div class="text-[10px] text-amber-200 font-semibold">Tower</div></th>
+                <th><div class="text-sm leading-6">♜</div><div class="text-[10px] text-amber-200 font-semibold">Gate</div></th>
               </tr>
             </thead>
             <tbody class="text-zinc-200">
@@ -8158,7 +8108,7 @@
                 <td>1 dmg</td>
                 <td>1 dmg</td>
                 <td>1 dmg</td>
-                <td class="text-amber-300 font-bold">Crumbles</td>
+                <td class="text-amber-300 font-bold">Destroys</td>
               </tr>
               <tr>
                 <td class="font-semibold text-zinc-100 whitespace-nowrap">${mini('archer')} <span class="ml-1">Archer</span></td>
@@ -8166,7 +8116,7 @@
                 <td>1 dmg</td>
                 <td>1 dmg</td>
                 <td>1 dmg</td>
-                <td class="text-amber-300 font-bold">Crumbles</td>
+                <td class="text-amber-300 font-bold">Destroys</td>
               </tr>
               <tr>
                 <td class="font-semibold text-zinc-100 whitespace-nowrap">${mini('knight')} <span class="ml-1">Knight</span></td>
@@ -8174,7 +8124,7 @@
                 <td class="text-emerald-300 font-bold">Instant<br/>Kill!</td>
                 <td>1 dmg</td>
                 <td class="text-emerald-300 font-bold">Instant<br/>Kill!</td>
-                <td class="text-amber-300 font-bold">Crumbles</td>
+                <td class="text-amber-300 font-bold">Destroys</td>
               </tr>
               <tr>
                 <td class="font-semibold text-zinc-100 whitespace-nowrap">${mini('catapult')} <span class="ml-1">Cannon</span></td>
@@ -8182,7 +8132,7 @@
                 <td>1 dmg</td>
                 <td>1 dmg</td>
                 <td>1 dmg</td>
-                <td class="text-amber-300 font-bold">Crumbles</td>
+                <td class="text-amber-300 font-bold">Destroys</td>
               </tr>
             </tbody>
           </table>
@@ -8330,12 +8280,12 @@
           renderTutorialStep();
         });
       } else if (step.id === 'castles') {
-        const tl = tutorialDemo.castleTowersLeft;
+        const gl = tutorialDemo.castleGatesLeft;
         controlsEl.innerHTML = `
           <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" id="tut-castle-cap" class="${tutorialDemo.castleMode === 'capture' ? 'end-turn-btn' : 'hud-btn'} py-1 px-2.5 text-[11px]">Castle Capture</button>
             <button type="button" id="tut-castle-siege" class="${tutorialDemo.castleMode === 'siege' ? 'end-turn-btn' : 'hud-btn'} py-1 px-2.5 text-[11px]">2-Turn Siege</button>
-            ${tutorialDemo.castleMode === 'capture' ? `<button type="button" id="tut-castle-hit" class="hud-btn py-1 px-2.5 text-[11px] border-amber-400/70 text-amber-200">${tl > 0 ? '⚔️ Attack Tower (' + tl + ' left)' : '↺ Rebuild Towers'}</button>` : ''}
+            ${tutorialDemo.castleMode === 'capture' ? `<button type="button" id="tut-castle-hit" class="hud-btn py-1 px-2.5 text-[11px] border-amber-400/70 text-amber-200">${gl > 0 ? '⚔️ Destroy Gate (' + gl + ' left)' : '↺ Rebuild Gates'}</button>` : ''}
           </div>
         `;
         document.getElementById('tut-castle-cap').addEventListener('click', () => { tutorialDemo.castleMode = 'capture'; renderTutorialStep(); });
@@ -8343,7 +8293,7 @@
         const hitBtn = document.getElementById('tut-castle-hit');
         if (hitBtn) {
           hitBtn.addEventListener('click', () => {
-            tutorialDemo.castleTowersLeft = tutorialDemo.castleTowersLeft > 0 ? tutorialDemo.castleTowersLeft - 1 : 3;
+            tutorialDemo.castleGatesLeft = tutorialDemo.castleGatesLeft > 0 ? tutorialDemo.castleGatesLeft - 1 : 3;
             renderTutorialStep();
           });
         }
@@ -8545,13 +8495,12 @@
         const p = opts.pos || hexPos(q, r);
         const rad = opts.rad || HS;
         const enemy = !!opts.enemy;
-        const intactCount = typeof opts.intact === 'number'
-          ? opts.intact
-          : (Array.isArray(opts.gates) ? opts.gates.filter(g => g > 0).length : 3);
+        const gates = Array.isArray(opts.gates) ? opts.gates : [1, 1, 1];
+        const gateDirs = Array.isArray(opts.gateDirs) ? opts.gateDirs : (enemy ? [1, 3, 5] : [0, 2, 4]);
         const demoPal = enemy
           ? { bgId: 'red', castleFill: '#7f1d1d', castleKeep: '#450a0a', discDamaged: '#dc2626', castleTrim: '#f4f4f5' }
           : { bgId: 'blue', castleFill: '#1e3a8a', castleKeep: '#172554', discDamaged: '#2563eb', castleTrim: '#f3c64f' };
-        drawCastleGraphic(tctx, p.x, p.y, rad, demoPal, intactCount);
+        drawCastleGraphic(tctx, p.x, p.y, rad, demoPal, gates, gateDirs, false);
       };
 
       const drawDashedArrow = (p0, p1, color = '#fbbf24') => {
@@ -8891,41 +8840,44 @@
       } else if (stepId === 'castles') {
         drawHexPatch(2);
         if (tutorialDemo.castleMode === 'capture') {
-          const tl = tutorialDemo.castleTowersLeft;
-          drawMiniCastle(0, 0, { enemy: true, intact: tl, rad: HS * 1.08 });
+          const gl = tutorialDemo.castleGatesLeft;
+          // gateDirs: [1 (NE), 3 (S), 5 (NW)] -> destroy NW first, NE second, S last
+          const demoGates = gl === 3 ? [1, 1, 1] : (gl === 2 ? [1, 1, 0] : (gl === 1 ? [0, 1, 0] : [0, 0, 0]));
+          drawMiniCastle(0, 0, { enemy: true, gates: demoGates, gateDirs: [1, 3, 5], rad: HS * 1.08 });
           // Highlight castle hex border cleanly on top
           traceMiniHex(hexPos(0, 0).x, hexPos(0, 0).y, HS * 1.08 - 2);
-          tctx.strokeStyle = tl === 0 ? '#fde047' : '#fbbf24';
+          tctx.strokeStyle = gl === 0 ? '#fde047' : '#fbbf24';
           tctx.lineWidth = 3;
           tctx.stroke();
 
-          // Attackers from multiple angles to show any-angle castle assault
-          drawMiniUnit(0, 1, 'knight', { selected: tl === 0 });
-          drawMiniUnit(-1, 0, 'pikeman', { selected: tl === 3 });
-          drawMiniUnit(2, -1, 'archer', { selected: tl === 2 || tl === 1 });
+          // Attackers positioned to strike each specific directional gate (NW, NE, S)
+          drawMiniUnit(-1, 0, 'pikeman', { selected: gl === 3 });
+          drawMiniUnit(2, -1, 'archer', { selected: gl === 2 });
+          drawMiniUnit(0, 1, 'knight', { selected: gl <= 1 });
 
-          if (tl === 3) {
+          if (gl === 3) {
             drawDashedArrow(hexPos(-1, 0), hexPos(0, 0), '#fbbf24');
             drawDashedArrow(hexPos(2, -1), hexPos(0, 0), '#fbbf24');
             drawDashedArrow(hexPos(0, 1), hexPos(0, 0), '#fbbf24');
-            drawCaption('Attack from any angle! Click "Attack Tower" below to test', 220, 314, '#fde68a');
-          } else if (tl === 2) {
-            drawDashedArrow(hexPos(-1, 0), hexPos(0, 0), '#fb7185');
-            drawCaption('Hit #1: Left side tower crumbles into ruins (2 towers left)', 220, 314, '#fde68a');
-          } else if (tl === 1) {
+            drawCaption('Attack the 3 gold gates from their facing sides! Click "Destroy Gate"', 220, 314, '#fde68a');
+          } else if (gl === 2) {
             drawDashedArrow(hexPos(2, -1), hexPos(0, 0), '#fb7185');
-            drawCaption('Hit #2: Right side tower crumbles — middle tower stands last!', 220, 314, '#fde68a');
+            drawCaption('Hit #1: NW gate destroyed in 1 hit! (2 gates remaining)', 220, 314, '#fde68a');
+          } else if (gl === 1) {
+            drawDashedArrow(hexPos(0, 1), hexPos(0, 0), '#fb7185');
+            drawCaption('Hit #2: NE gate destroyed — only the front S gate remains!', 220, 314, '#fde68a');
           } else {
             drawDashedArrow(hexPos(0, 1), hexPos(0, 0), '#fde047');
-            drawCaption('Hit #3: All 3 towers are ruins → move onto OPEN castle to win!', 220, 314, '#86efac');
+            drawCaption('Hit #3: All 3 gates destroyed → move onto OPEN castle to win!', 220, 314, '#86efac');
           }
         } else {
-          drawMiniCastle(0, 0, { enemy: true, intact: 2, rad: HS * 1.08 });
+          // 2-Turn Siege: NE gate destroyed, S & NW gates still intact -> must hold BOTH remaining gate hexes!
+          drawMiniCastle(0, 0, { enemy: true, gates: [0, 1, 1], gateDirs: [1, 3, 5], rad: HS * 1.08 });
           drawHighlight(0, 1, 'gate');
           drawHighlight(-1, 0, 'gate');
           drawMiniUnit(0, 1, 'pikeman', { selected: true });
           drawMiniUnit(-1, 0, 'pikeman');
-          drawCaption('2 standing towers → hold any 2 adjacent hexes for 2 turns to win!', 220, 314, '#fde68a');
+          drawCaption('Hold every remaining intact gate hex (S & NW) for 2 turns to win!', 220, 314, '#fde68a');
         }
 
       // --- STEP 8: ADVANCED (GARRISON & FRIENDLY SWAP) ---

@@ -27,6 +27,7 @@ A living backlog for tracking ideas, polish items, and future updates for **Sieg
 
 - [ ] **Realistic Strategy-Game Visuals & Per-Player Theme Toggle**: Upgrade the board and pieces with richer, more realistic terrain and unit visuals inspired by games like *Civilization*, paired with an independent client-side toggle so each player can choose between the **Minimalist Chessboard** look and the **Civilization-Style** board on their own screen—even while playing the same match against an opponent using the other style.
 - [ ] **Customizable Cultural Army Aesthetics**: Allow players to select cultural/historical army styles (e.g., a Chinese army vs. a Japanese army) to personalize the look of their units.
+- [ ] **Commander Avatar Art Style Upgrade (Stylized 3D / Pixar Look)**: Revisit upgrading Commander Avatars from the current 2.5D cel-shaded modular studio to a higher-fidelity Stylized 3D Strategy Game / Pixar look—evaluating a bundled **Curated 3D Portrait Gallery** (free, zero API keys), a **Custom Render Portrait** flow keeping all sliders (pay-as-you-go Gemini image API), or further polishing the modular 2.5D studio.
 - [ ] **AI Move Speed & Replay Controls**: Add a speed toggle (Normal / Fast) or "Replay Opponent's Last Turn" animation (useful for both AI and async online matches).
 - [ ] **Combat & Action Feedback**: Additional damage popups and optional sound effects with a mute toggle.
 - [ ] **Mobile HUD & Touch Polish**: Refine floating widget spacing, unit info bar placement, and tap targets based on mobile playtesting.
@@ -56,6 +57,8 @@ A living backlog for tracking ideas, polish items, and future updates for **Sieg
 - [x] Custom Heraldic Piece Colors following the Rules of Tincture (1 Metal [White/Gold] + 1 Color [Red/Blue/Green/Purple]) chosen before each game
 - [x] Strategic AI upgrade: strong lethal-hex avoidance, post-kill safety evaluation, rescue retreats, and Pikeman screening
 - [x] Interactive step-by-step Tutorial modal organized from basics to advanced tactics with live playable mini-board demos
-- [x] 3-tower any-angle castle siege with enclosing crenellated fortress walls (side towers crumble first, middle tower and outer walls crumble last to open the castle)
+- [x] Walled fortress castles with 3 distinct directional gates (1-hit gate destruction from each gate's facing side, 2-turn siege requiring units adjacent to every remaining intact gate, and central keep crumbling into OPEN ruins once all 3 gates are destroyed)
 - [x] Matching 7-point geometric explosion highlight around recently captured units in the side casualty trays on the following turn
 - [x] Personalized Commander Avatar Studio in a 2.5D cel-shaded inked medieval strategy art style (skin/hair/eye colors, face shape, eyes, eyebrows, nose, mouth, complexion details like freckles & scars, hairstyles, fitted beards, 3 distinct ages [Young/Adult/Elder], 11 live facial fine-tuning sliders, medieval tunics/doublets/fur mantles/coifs/armor, and cloak colors) synced to Firestore accounts and displayed above each commander's captives tray during matches
+- [x] Refer to players by their chosen piece background color across all victory banners, siege/elimination messages, castle HUDs, unit info bars, and casualty tooltips
+
