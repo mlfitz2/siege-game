@@ -663,17 +663,11 @@
         <div id="profile-form-wrap" class="hidden space-y-3">
           <div>
             <h2 class="font-display text-base font-bold text-amber-300">Player Profile</h2>
-            <p class="text-xs text-zinc-400 mt-0.5">Set your display name and email so other players can find and challenge you.</p>
+            <p class="text-xs text-zinc-400 mt-0.5">Choose the display name other players will see when challenging you. Your email stays private.</p>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-[11px] font-semibold text-zinc-300 mb-1">Display Name</label>
-              <input id="input-player-name" type="text" placeholder="e.g., Lady Eleanor" maxlength="32" class="lobby-input" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-zinc-300 mb-1">Email Address</label>
-              <input id="input-player-email" type="email" placeholder="you@example.com" maxlength="80" class="lobby-input" />
-            </div>
+          <div class="max-w-sm">
+            <label class="block text-[11px] font-semibold text-zinc-300 mb-1">Display Name</label>
+            <input id="input-player-name" type="text" placeholder="e.g., Lady Eleanor" maxlength="32" class="lobby-input" />
           </div>
           <div id="profile-form-error" class="hidden text-xs text-rose-400 font-medium"></div>
           <div class="flex items-center gap-2">
@@ -751,7 +745,7 @@
             <h2 class="font-display text-base font-bold text-amber-300">Challenge a Player</h2>
             <p class="text-[11px] text-zinc-400">Start an asynchronous match — each player logs in whenever it's their turn.</p>
           </div>
-          <input id="input-player-search" type="text" placeholder="Search by name or email..." class="lobby-input sm:w-56 py-1.5 text-xs" />
+          <input id="input-player-search" type="text" placeholder="Search by player name..." class="lobby-input sm:w-56 py-1.5 text-xs" />
         </div>
         <div id="players-directory-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <p class="text-xs text-zinc-400">No other players registered yet.</p>
@@ -4996,79 +4990,91 @@
             }
           }
         } else {
-          // DIRECTIONAL GATE EDGE
+          // DIRECTIONAL GATE EDGE (prominent, unmistakable fortified gatehouse)
           const intact = gates[gIdx] > 0;
-          const edgeX = apothem - 3.2 * s;
+          const edgeX = apothem - 2.6 * s;
 
           if (intact) {
-            // Intact Fortified Gatehouse: flanking stone gateposts + prominent amber/timber double-doors
-            // Dark recessed gate threshold behind doors
-            targetCtx.fillStyle = '#181410';
-            targetCtx.fillRect(edgeX - 6.8 * s, -11.5 * s, 9.6 * s, 23 * s);
+            // Deep recessed gateway threshold behind doors
+            targetCtx.fillStyle = '#120e0a';
+            targetCtx.fillRect(edgeX - 8.4 * s, -13.2 * s, 11.4 * s, 26.4 * s);
 
-            // Flanking masonry gate towers/posts
+            // Bold flanking masonry gatehouse posts
             targetCtx.fillStyle = wallLit;
-            targetCtx.strokeStyle = trimCol;
-            targetCtx.lineWidth = 1.1 * s;
-            targetCtx.fillRect(edgeX - 6.2 * s, -13.5 * s, 8.2 * s, 4.4 * s);
-            targetCtx.strokeRect(edgeX - 6.2 * s, -13.5 * s, 8.2 * s, 4.4 * s);
-            targetCtx.fillRect(edgeX - 6.2 * s, 9.1 * s, 8.2 * s, 4.4 * s);
-            targetCtx.strokeRect(edgeX - 6.2 * s, 9.1 * s, 8.2 * s, 4.4 * s);
+            targetCtx.strokeStyle = '#1c1917';
+            targetCtx.lineWidth = 1.3 * s;
+            targetCtx.fillRect(edgeX - 7.8 * s, -15.6 * s, 9.6 * s, 5.2 * s);
+            targetCtx.strokeRect(edgeX - 7.8 * s, -15.6 * s, 9.6 * s, 5.2 * s);
+            targetCtx.fillRect(edgeX - 7.8 * s, 10.4 * s, 9.6 * s, 5.2 * s);
+            targetCtx.strokeRect(edgeX - 7.8 * s, 10.4 * s, 9.6 * s, 5.2 * s);
 
-            // Bold wooden/bronze double gate doors with iron bands & gold rim
-            targetCtx.fillStyle = '#d97706';
-            targetCtx.strokeStyle = '#fde047';
+            // Prominent amber-gold double gate doors with crisp bright gold rim
+            targetCtx.fillStyle = '#f59e0b';
+            targetCtx.strokeStyle = '#fef08a';
+            targetCtx.lineWidth = 2.15 * s;
+            targetCtx.beginPath();
+            targetCtx.roundRect(edgeX - 5.6 * s, -10.8 * s, 9.2 * s, 21.6 * s, 2.2 * s);
+            targetCtx.fill();
+            targetCtx.stroke();
+
+            // Bold center double-door split & iron binding bars
+            targetCtx.strokeStyle = '#451a03';
+            targetCtx.lineWidth = 1.85 * s;
+            targetCtx.beginPath();
+            targetCtx.moveTo(edgeX - 5.4 * s, 0);
+            targetCtx.lineTo(edgeX + 3.4 * s, 0);
+            targetCtx.moveTo(edgeX - 3.0 * s, -9.8 * s);
+            targetCtx.lineTo(edgeX - 3.0 * s, 9.8 * s);
+            targetCtx.moveTo(edgeX + 0.8 * s, -9.8 * s);
+            targetCtx.lineTo(edgeX + 0.8 * s, 9.8 * s);
+            targetCtx.stroke();
+
+            // Large outward-facing golden gate chevron arrow so the gate side pops immediately
+            targetCtx.fillStyle = '#fde047';
+            targetCtx.strokeStyle = '#451a03';
             targetCtx.lineWidth = 1.55 * s;
             targetCtx.beginPath();
-            targetCtx.roundRect(edgeX - 4.4 * s, -9.2 * s, 7.2 * s, 18.4 * s, 1.8 * s);
-            targetCtx.fill();
-            targetCtx.stroke();
-
-            // Center double-door seam & dark iron cross-bars
-            targetCtx.strokeStyle = '#451a03';
-            targetCtx.lineWidth = 1.45 * s;
-            targetCtx.beginPath();
-            targetCtx.moveTo(edgeX - 4.2 * s, 0);
-            targetCtx.lineTo(edgeX + 2.6 * s, 0);
-            targetCtx.moveTo(edgeX - 2.4 * s, -8.5 * s);
-            targetCtx.lineTo(edgeX - 2.4 * s, 8.5 * s);
-            targetCtx.moveTo(edgeX + 0.4 * s, -8.5 * s);
-            targetCtx.lineTo(edgeX + 0.4 * s, 8.5 * s);
-            targetCtx.stroke();
-
-            // Outward-facing golden gate chevron tab so adjacent gate hex is unmistakable
-            targetCtx.fillStyle = '#fde047';
-            targetCtx.beginPath();
-            targetCtx.moveTo(edgeX + 4.4 * s, 0);
-            targetCtx.lineTo(edgeX + 1.4 * s, -3.4 * s);
-            targetCtx.lineTo(edgeX + 1.4 * s, 3.4 * s);
+            targetCtx.moveTo(edgeX + 7.4 * s, 0);
+            targetCtx.lineTo(edgeX + 1.8 * s, -5.8 * s);
+            targetCtx.lineTo(edgeX + 3.2 * s, 0);
+            targetCtx.lineTo(edgeX + 1.8 * s, 5.8 * s);
             targetCtx.closePath();
             targetCtx.fill();
+            targetCtx.stroke();
           } else {
-            // Destroyed / Breached Gate: dark open gap, broken stone stubs, & crisp crimson X
-            targetCtx.fillStyle = '#1c1917';
-            targetCtx.fillRect(edgeX - 6.5 * s, -10.5 * s, 9.5 * s, 21 * s);
+            // Destroyed / Breached Gate: wide dark open gap, broken stone stubs, & bold crimson X
+            targetCtx.fillStyle = '#11100f';
+            targetCtx.fillRect(edgeX - 8.0 * s, -12.2 * s, 11.2 * s, 24.4 * s);
 
             // Jagged broken gatepost stubs
             targetCtx.fillStyle = '#78716c';
             targetCtx.strokeStyle = '#292524';
-            targetCtx.lineWidth = 0.9 * s;
-            targetCtx.fillRect(edgeX - 5.5 * s, -13.0 * s, 6.2 * s, 3.6 * s);
-            targetCtx.strokeRect(edgeX - 5.5 * s, -13.0 * s, 6.2 * s, 3.6 * s);
-            targetCtx.fillRect(edgeX - 5.5 * s, 9.4 * s, 6.2 * s, 3.6 * s);
-            targetCtx.strokeRect(edgeX - 5.5 * s, 9.4 * s, 6.2 * s, 3.6 * s);
+            targetCtx.lineWidth = 1.0 * s;
+            targetCtx.fillRect(edgeX - 6.8 * s, -15.0 * s, 7.2 * s, 4.2 * s);
+            targetCtx.strokeRect(edgeX - 6.8 * s, -15.0 * s, 7.2 * s, 4.2 * s);
+            targetCtx.fillRect(edgeX - 6.8 * s, 10.8 * s, 7.2 * s, 4.2 * s);
+            targetCtx.strokeRect(edgeX - 6.8 * s, 10.8 * s, 7.2 * s, 4.2 * s);
 
             // Rubble stones in breach
             targetCtx.fillStyle = '#a8a29e';
-            targetCtx.fillRect(edgeX - 3.0 * s, -6.2 * s, 3.2 * s, 2.4 * s);
-            targetCtx.fillRect(edgeX - 1.5 * s, 4.0 * s, 3.4 * s, 2.2 * s);
+            targetCtx.fillRect(edgeX - 3.6 * s, -7.2 * s, 3.6 * s, 2.6 * s);
+            targetCtx.fillRect(edgeX - 1.8 * s, 4.8 * s, 3.8 * s, 2.5 * s);
 
-            // Crisp red X marking destroyed gate
-            targetCtx.strokeStyle = '#ef4444';
-            targetCtx.lineWidth = 2.1 * s;
-            targetCtx.lineCap = 'round';
-            const xr = 3.8 * s;
+            // High-contrast red X marking destroyed gate
+            const xr = 5.4 * s;
             const xc = edgeX - 1.2 * s;
+            targetCtx.lineCap = 'round';
+            targetCtx.strokeStyle = '#450a0a';
+            targetCtx.lineWidth = 4.6 * s;
+            targetCtx.beginPath();
+            targetCtx.moveTo(xc - xr, -xr);
+            targetCtx.lineTo(xc + xr, xr);
+            targetCtx.moveTo(xc + xr, -xr);
+            targetCtx.lineTo(xc - xr, xr);
+            targetCtx.stroke();
+
+            targetCtx.strokeStyle = '#f87171';
+            targetCtx.lineWidth = 2.8 * s;
             targetCtx.beginPath();
             targetCtx.moveTo(xc - xr, -xr);
             targetCtx.lineTo(xc + xr, xr);
@@ -5424,17 +5430,21 @@
 
         targetCtx.restore();
 
-        // Clear directional aim wedge on the unit disc rim so facing direction is unmistakable in all 6 hex directions
+        // Bold, high-contrast directional arrow on the unit disc rim so cannon facing is unmistakable in all 6 hex directions
         if (opts.showAimWedge !== false) {
           targetCtx.save();
           targetCtx.rotate(visAng);
-          targetCtx.fillStyle = iconFill;
-          targetCtx.strokeStyle = discFill;
-          targetCtx.lineWidth = 1.3;
+          const isGoldDisc = String(discFill || '').toLowerCase() === '#d97706' || String(discFill || '').toLowerCase() === '#f59e0b';
+          const arrowFill = isGoldDisc ? '#ffffff' : '#fde047';
+          targetCtx.fillStyle = arrowFill;
+          targetCtx.strokeStyle = '#0f1411';
+          targetCtx.lineWidth = 2.4;
+          targetCtx.lineJoin = 'round';
           targetCtx.beginPath();
-          targetCtx.moveTo(25.2, 0);
-          targetCtx.lineTo(18.6, -4.4);
-          targetCtx.lineTo(18.6, 4.4);
+          targetCtx.moveTo(32.5, 0);
+          targetCtx.lineTo(18.5, -8.2);
+          targetCtx.lineTo(22.0, 0);
+          targetCtx.lineTo(18.5, 8.2);
           targetCtx.closePath();
           targetCtx.fill();
           targetCtx.stroke();
@@ -6079,7 +6089,7 @@
       document.getElementById('lobby-players-section').classList.remove('hidden');
 
       const name = myProfile?.displayName || currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Player');
-      const email = myProfile?.email || currentUser.email || '';
+      const email = currentUser.email || '';
       document.getElementById('summary-name').textContent = name;
       document.getElementById('summary-email').textContent = email ? `(${email})` : '';
       document.getElementById('summary-uid').textContent = currentUser.uid;
@@ -6103,7 +6113,7 @@
 
       const playerMap = new Map();
       for (const p of allPlayers) {
-        if (p.uid) playerMap.set(p.uid, p.displayName || p.email || 'Player');
+        if (p.uid) playerMap.set(p.uid, p.displayName || 'Player');
       }
 
       for (const g of allGames) {
@@ -6273,7 +6283,7 @@
       const others = allPlayers.filter(p => {
         if (p.uid === currentUser.uid) return false;
         if (!search) return true;
-        return (p.displayName || '').toLowerCase().includes(search) || (p.email || '').toLowerCase().includes(search);
+        return (p.displayName || '').toLowerCase().includes(search);
       });
 
       if (others.length === 0) {
@@ -6300,7 +6310,7 @@
                 <span class="font-semibold text-sm text-amber-100 truncate">${escapeHtml(p.displayName || 'Player')}</span>
                 ${recTag}
               </div>
-              <div class="text-[11px] text-zinc-400 truncate">${existingGame ? 'Active match in progress' : escapeHtml(p.email || '')}</div>
+              <div class="text-[11px] text-zinc-400 truncate">${existingGame ? 'Active match in progress' : 'Ready for a match'}</div>
             </div>
           </div>
           <button class="${existingGame ? 'end-turn-btn' : 'hud-btn'} px-3 py-1.5 text-xs shrink-0">
@@ -6569,7 +6579,6 @@
                 const initDoc = {
                   uid: user.uid,
                   displayName: fallbackName,
-                  email: (user.email || '').toLowerCase(),
                   updatedAt: Date.now()
                 };
                 if (hasSavedLocalAvatar()) initDoc.avatar = loadLocalAvatar();
@@ -6578,7 +6587,6 @@
                 const existing = existingSnap.data();
                 const patch = { uid: user.uid, updatedAt: Date.now() };
                 if (!existing.displayName) patch.displayName = fallbackName;
-                if (!existing.email && user.email) patch.email = user.email.toLowerCase();
                 if (!existing.avatar && hasSavedLocalAvatar()) patch.avatar = loadLocalAvatar();
                 await setDoc(playerRef, patch, { merge: true });
               }
@@ -7759,7 +7767,6 @@
           await setDoc(playerRef, {
             uid: cred.user.uid,
             displayName,
-            email: email.toLowerCase(),
             updatedAt: Date.now()
           }, { merge: true });
         } else {
@@ -7800,7 +7807,6 @@
     // Profile editing
     document.getElementById('btn-edit-profile').addEventListener('click', () => {
       document.getElementById('input-player-name').value = myProfile?.displayName || '';
-      document.getElementById('input-player-email').value = myProfile?.email || currentUser?.email || '';
       document.getElementById('profile-summary-wrap').classList.add('hidden');
       document.getElementById('profile-form-wrap').classList.remove('hidden');
       document.getElementById('btn-cancel-profile').classList.remove('hidden');
@@ -7814,7 +7820,6 @@
     document.getElementById('btn-save-profile').addEventListener('click', async () => {
       if (!currentUser || !db) return;
       const name = document.getElementById('input-player-name').value.trim();
-      const email = document.getElementById('input-player-email').value.trim().toLowerCase();
       const errEl = document.getElementById('profile-form-error');
       if (!name) {
         errEl.textContent = 'Display name is required.';
@@ -7824,7 +7829,7 @@
       errEl.classList.add('hidden');
       try {
         const playerRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', currentUser.uid);
-        await setDoc(playerRef, { uid: currentUser.uid, displayName: name, email, updatedAt: Date.now() }, { merge: true });
+        await setDoc(playerRef, { uid: currentUser.uid, displayName: name, updatedAt: Date.now() }, { merge: true });
         document.getElementById('profile-form-wrap').classList.add('hidden');
         document.getElementById('profile-summary-wrap').classList.remove('hidden');
       } catch (err) {
@@ -8428,9 +8433,9 @@
           tctx.strokeStyle = '#fb7185';
           tctx.lineWidth = 2.6;
         } else if (style === 'swap') {
-          tctx.fillStyle = 'rgba(34, 211, 238, 0.32)';
+          tctx.fillStyle = 'rgba(34, 211, 238, 0.16)';
           tctx.strokeStyle = '#22d3ee';
-          tctx.lineWidth = 2.3;
+          tctx.lineWidth = 2.5;
         } else if (style === 'gate') {
           tctx.fillStyle = 'rgba(245, 158, 11, 0.42)';
           tctx.strokeStyle = '#fbbf24';
@@ -8719,7 +8724,8 @@
           drawDashedArrow(hexPos(0, 0), hexPos(0, -1), '#fb7185');
           drawCaption('Pikeman & Knight fight up close in melee', 220, 314);
         } else if (tutorialDemo.attackMode === 'archer') {
-          drawHexPatch(2, (q, r) => (r === -1 && q <= 1) || (r === 0 && q === -1) ? 'water' : 'grass');
+          // River runs through (-2,0), (-1,0), (0,-1); friendly Pikeman at (1,-1) stands on green grass
+          drawHexPatch(2, (q, r) => ((q === 0 && r === -1) || (q === -1 && r === 0) || (q === -2 && r === 0)) ? 'water' : 'grass');
           drawHighlight(0, -2, 'attack');
           drawHighlight(2, -1, 'attack');
           drawMiniUnit(1, -1, 'pikeman');
