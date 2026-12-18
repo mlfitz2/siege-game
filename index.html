@@ -694,6 +694,7 @@
             </div>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
+            <button id="btn-toggle-turn-notifs" class="hud-btn px-3 py-1.5" title="Get browser notifications when a human opponent completes their turn">🔔 Turn Alerts: Off</button>
             <button id="btn-customize-avatar" class="hud-btn px-3 py-1.5 border-amber-400/50 text-amber-200">🎨 Customize Avatar</button>
             <button id="btn-edit-profile" class="hud-btn px-3 py-1.5">✎ Edit Profile</button>
             <button id="btn-sign-out" class="hud-btn px-3 py-1.5 text-rose-300 border-rose-500/40">Sign Out</button>
@@ -716,8 +717,11 @@
       <!-- Active Games List -->
       <section id="lobby-games-section" class="hidden lobby-card p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="font-display text-base font-bold text-amber-300">Active Games</h2>
-          <span id="games-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-950/70 border border-amber-500/40 text-amber-200">0 Active</span>
+          <div>
+            <h2 class="font-display text-base font-bold text-amber-300">Active Games</h2>
+            <p class="text-[11px] text-zinc-400">Enable Turn Alerts above to get notified when a human opponent finishes their turn while Siege is open.</p>
+          </div>
+          <span id="games-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-950/70 border border-amber-500/40 text-amber-200 shrink-0">0 Active</span>
         </div>
         <div id="active-games-list" class="space-y-2.5">
           <p class="text-xs text-zinc-400">No active games yet. Challenge a player below to start one!</p>
@@ -762,7 +766,7 @@
         <button id="btn-open-lobby" class="hud-btn" title="Return to Lobby">🏠 Lobby</button>
         <div id="turn-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-amber-400/50 bg-[#1e2621]">
           <span id="turn-dot" class="w-3 h-3 rounded-full bg-zinc-900 border-2 border-amber-400 inline-block"></span>
-          <span id="turn-label" class="font-display font-bold text-xs sm:text-sm tracking-wide text-amber-200">BLACK'S TURN</span>
+          <span id="turn-label" class="font-display font-bold text-xs sm:text-sm tracking-wide text-amber-200">PLAYER 1'S TURN</span>
         </div>
         <span id="ready-pill" class="text-[11px] font-semibold px-2 py-1 rounded-lg bg-emerald-950/80 border border-emerald-500/40 text-emerald-200">
           18 Ready
@@ -771,13 +775,13 @@
 
       <!-- Castle & Siege Status -->
       <div class="flex items-center gap-2 text-[11px]">
-        <div id="black-castle-hud" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900/90 border border-zinc-600/70">
+        <div id="black-castle-hud" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-500/60">
           <span id="black-castle-swatch" class="w-2.5 h-2.5 rounded-full border inline-block shrink-0"></span>
           <span id="black-castle-label" class="font-bold text-amber-300">♜ P1</span>
           <span id="black-gates-dots" class="flex items-center gap-1"></span>
           <span id="black-siege-tag" class="hidden text-[10px] font-bold text-rose-300 ml-0.5"></span>
         </div>
-        <div id="red-castle-hud" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-950/90 border border-red-500/60">
+        <div id="red-castle-hud" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-500/60">
           <span id="red-castle-swatch" class="w-2.5 h-2.5 rounded-full border inline-block shrink-0"></span>
           <span id="red-castle-label" class="font-bold text-amber-300">♜ P2</span>
           <span id="red-gates-dots" class="flex items-center gap-1"></span>
@@ -829,9 +833,12 @@
         </aside>
       </div>
 
-      <!-- Floating Non-Blocking Pillage Widget -->
-      <div id="pillage-widget" class="floating-widget hidden">
-        <button id="btn-pillage-action" class="pillage-btn">🔥 Pillage &amp; Heal</button>
+      <!-- Docked Top-Center Pillage Option Bar (never blocks movement hexes) -->
+      <div id="pillage-widget" class="floating-widget hidden top-3 left-1/2 -translate-x-1/2 max-w-[92%]">
+        <div class="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[#131915]/95 border border-amber-400/55 shadow-xl backdrop-blur-sm">
+          <span class="text-[11px] text-amber-100/90 font-medium hidden sm:inline">Move to a highlighted hex, or:</span>
+          <button id="btn-pillage-action" type="button" class="pillage-btn">🔥 Pillage &amp; Heal (1 MP)</button>
+        </div>
       </div>
 
       <!-- Floating Non-Blocking Catapult Hex Compass -->
@@ -945,15 +952,15 @@
       <div id="setup-turn-order-wrap" class="hidden space-y-2">
         <label class="block text-xs font-semibold text-amber-200">Turn Order</label>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" class="setup-side-btn end-turn-btn justify-center py-2" data-side="black">Move 1st</button>
-          <button type="button" class="setup-side-btn hud-btn justify-center py-2" data-side="red">Move 2nd</button>
+          <button type="button" class="setup-side-btn end-turn-btn justify-center py-2" data-side="black">Player 1 (Move 1st)</button>
+          <button type="button" class="setup-side-btn hud-btn justify-center py-2" data-side="red">Player 2 (Move 2nd)</button>
         </div>
       </div>
 
       <!-- Opponent Colors Banner (shown when Player 2 joins an online match) -->
       <div id="setup-opponent-banner" class="hidden p-2.5 rounded-xl bg-[#111714] border border-amber-500/25 flex items-center justify-between gap-2">
         <div class="text-xs text-zinc-300">
-          <span id="setup-opponent-label" class="font-semibold text-amber-200">Opponent</span> chose:
+          Player 1 (<span id="setup-opponent-label" class="font-semibold text-amber-200">Opponent</span>) chose:
           <span id="setup-opponent-colors-text" class="text-zinc-200"></span>
         </div>
         <div id="setup-opponent-chip" class="shrink-0"></div>
@@ -978,7 +985,7 @@
       <div class="space-y-2">
         <div class="flex items-center justify-between">
           <label class="text-xs font-semibold text-amber-200">1. Piece Background</label>
-          <span class="text-[10px] text-zinc-400">Any Metal or Color</span>
+          <span id="setup-bg-rule-hint" class="text-[10px] text-zinc-400">Any Metal or Color</span>
         </div>
         <div class="space-y-1.5">
           <div class="text-[10px] text-zinc-400 font-medium">Metals</div>
@@ -1003,7 +1010,7 @@
       </div>
 
       <div id="setup-clash-error" class="hidden text-xs text-rose-400 font-medium">
-        Pick a different combination from your opponent so both armies are easy to tell apart.
+        Player 2 must choose a different background color than Player 1.
       </div>
 
       <div class="flex justify-end gap-2 pt-2 border-t border-amber-500/20">
@@ -1463,28 +1470,31 @@
     }
 
     function pickContrastingTincturePair(avoidPair) {
-      const candidates = [
-        { bg: 'red', icon: 'gold' },
-        { bg: 'black', icon: 'gold' },
-        { bg: 'blue', icon: 'white' },
-        { bg: 'purple', icon: 'gold' },
-        { bg: 'green', icon: 'white' },
-        { bg: 'gold', icon: 'black' },
-        { bg: 'gold', icon: 'red' },
-        { bg: 'white', icon: 'black' },
-        { bg: 'white', icon: 'purple' },
-        { bg: 'white', icon: 'blue' }
-      ];
-      if (!avoidPair) return candidates[0];
-      // Prefer different background AND different exact pair
-      const distinctBg = candidates.find(c => c.bg !== avoidPair.bg && !(c.bg === avoidPair.icon && c.icon === avoidPair.bg));
-      if (distinctBg) return distinctBg;
-      return candidates.find(c => c.bg !== avoidPair.bg || c.icon !== avoidPair.icon) || candidates[0];
+      const avoidBg = avoidPair && avoidPair.bg ? avoidPair.bg : null;
+      const allowedBgs = TINCTURE_LIST.filter(t => t.id !== avoidBg);
+      const bgPool = allowedBgs.length > 0 ? allowedBgs : TINCTURE_LIST;
+      const chosenBg = bgPool[Math.floor(Math.random() * bgPool.length)];
+      const allowedIcons = TINCTURE_LIST.filter(t => t.group !== chosenBg.group);
+      const chosenIcon = allowedIcons[Math.floor(Math.random() * allowedIcons.length)];
+      return { bg: chosenBg.id, icon: chosenIcon.id };
+    }
+
+    function getPlayerRoleName(team) {
+      return team === 'black' ? 'Player 1' : 'Player 2';
+    }
+
+    function getPlayerShortRoleName(team) {
+      return team === 'black' ? 'P1' : 'P2';
+    }
+
+    function isTeamColorChosen(team) {
+      const cfg = state?.teamColors?.[team];
+      return !!(cfg && cfg.chosen !== false && isValidTincturePair(cfg.bg, cfg.icon));
     }
 
     function getTeamPalette(team) {
       const cfg = state?.teamColors?.[team];
-      if (cfg && isValidTincturePair(cfg.bg, cfg.icon)) {
+      if (cfg && cfg.chosen !== false && isValidTincturePair(cfg.bg, cfg.icon)) {
         const bgT = HERALDIC_TINCTURES[cfg.bg];
         const icT = HERALDIC_TINCTURES[cfg.icon];
         return {
@@ -1508,35 +1518,39 @@
           hudBorder: `${icT.fill}88`
         };
       }
-      // Legacy fallback for older saved matches without teamColors
-      if (team === 'black') {
-        return {
-          bgId: 'black', iconId: 'gold', bgName: 'Black', iconName: 'Gold',
-          label: 'Black & Gold', shortLabel: 'BLK',
-          discFill: '#18181b', discDamaged: '#52525b', rimStroke: '#f3c64f',
-          iconFill: '#f3c64f', iconAccent: '#fef08a', cannonMid: '#d97706', cannonDark: '#78350f',
-          castleFill: '#27272a', castleKeep: '#18181b', castleTrim: '#f3c64f',
-          hudBg: 'rgba(24,24,27,0.9)', hudBorder: 'rgba(113,113,122,0.7)'
-        };
-      }
+      // Neutral placeholder palette whenever a player has not yet confirmed their heraldry
+      const roleName = getPlayerRoleName(team);
+      const shortRole = getPlayerShortRoleName(team);
       return {
-        bgId: 'red', iconId: 'gold', bgName: 'Red', iconName: 'Gold',
-        label: 'Red & Gold', shortLabel: 'RED',
-        discFill: '#881313', discDamaged: '#dc2626', rimStroke: '#f3c64f',
-        iconFill: '#f3c64f', iconAccent: '#fef08a', cannonMid: '#d97706', cannonDark: '#78350f',
-        castleFill: '#7f1d1d', castleKeep: '#450a0a', castleTrim: '#f3c64f',
-        hudBg: 'rgba(69,10,10,0.9)', hudBorder: 'rgba(239,68,68,0.6)'
+        bgId: 'unchosen',
+        iconId: 'unchosen',
+        bgName: roleName,
+        iconName: 'Unchosen',
+        label: `${roleName} (Unchosen)`,
+        shortLabel: shortRole,
+        discFill: '#475569',
+        discDamaged: '#64748b',
+        rimStroke: '#e2e8f0',
+        iconFill: '#e2e8f0',
+        iconAccent: '#f8fafc',
+        cannonMid: '#cbd5e1',
+        cannonDark: '#64748b',
+        castleFill: '#334155',
+        castleKeep: '#1e293b',
+        castleTrim: '#e2e8f0',
+        hudBg: 'rgba(30,41,59,0.9)',
+        hudBorder: 'rgba(148,163,184,0.65)'
       };
     }
 
     function getTeamColorName(team) {
-      return getTeamPalette(team).bgName;
+      return isTeamColorChosen(team) ? getTeamPalette(team).bgName : getPlayerRoleName(team);
     }
 
     function getTeamDisplayName(team) {
       if (gameMode === 'online' && activeOnlineGameMeta) {
         if (team === myOnlineSide) return 'You';
-        return team === 'black' ? (activeOnlineGameMeta.blackName || 'Opponent') : (activeOnlineGameMeta.redName || 'Opponent');
+        return team === 'black' ? (activeOnlineGameMeta.blackName || 'Player 1') : (activeOnlineGameMeta.redName || 'Player 2');
       }
       if (gameMode === 'ai') {
         if (team === myAISide) return 'You';
@@ -1546,7 +1560,7 @@
     }
 
     function getTeamShortHudName(team) {
-      return getTeamPalette(team).shortLabel;
+      return isTeamColorChosen(team) ? getTeamPalette(team).shortLabel : getPlayerShortRoleName(team);
     }
 
     // =========================================================================
@@ -3350,7 +3364,7 @@
       } catch {}
       if (currentUser && db) {
         const playerRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', currentUser.uid);
-        setDoc(playerRef, { aiRecords: records, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+        setDoc(playerRef, { aiRecords: records }, { merge: true }).catch(() => {});
       }
     }
 
@@ -5536,17 +5550,10 @@
       const sp = worldToScreen(p.x, p.y);
       const offsetDist = Math.max(76, HEX_SIZE * cam.zoom * 1.95);
 
-      // Pillage button for damaged unit on pillageable green land
+      // Docked top-center Pillage option for damaged unit on pillageable green land
+      // (never placed over the board so all adjacent & multi-hex knight moves remain unobstructed)
       if (sel.hp === 1 && canPillageTile(sel.c, sel.r)) {
         pillageWidget.classList.remove('hidden');
-        // Place cleanly to the right or left so it never blocks adjacent hexes
-        const w = 136, h = 34;
-        let left = sp.x + offsetDist;
-        if (left + w > canvasW - 84) left = sp.x - offsetDist - w;
-        left = Math.max(70, Math.min(canvasW - w - 70, left));
-        let top = Math.max(10, Math.min(canvasH - h - 10, sp.y - h / 2));
-        pillageWidget.style.left = `${left}px`;
-        pillageWidget.style.top = `${top}px`;
       }
 
       // Hex Compass for Catapult (maps visual clock slots to logical directions when board is flipped)
@@ -5952,6 +5959,8 @@
           selectedUnitId = null;
         } else {
           selectedUnitId = u.id;
+          lastUnitSelectTs = performance.now();
+          disarmOverlayActionButtons();
         }
       } else {
         selectedUnitId = null;
@@ -6240,6 +6249,21 @@
             ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-900/80 text-emerald-200">🟢 YOUR TURN</span>`
             : `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">⏳ Waiting on ${safeOppName}</span>`;
 
+          const myRoleLabel = (() => {
+            const role = getPlayerRoleName(mySide);
+            try {
+              const parsed = g.stateJson ? JSON.parse(g.stateJson) : null;
+              const cfg = parsed?.teamColors?.[mySide];
+              if (cfg && cfg.chosen !== false && isValidTincturePair(cfg.bg, cfg.icon)) {
+                return `${role} • ${HERALDIC_TINCTURES[cfg.bg].name}`;
+              }
+              if (cfg && cfg.chosen === false) {
+                return `${role} • Choose colors`;
+              }
+            } catch {}
+            return role;
+          })();
+
           row.innerHTML = `
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="avatar-medallion w-9 h-9">${renderAvatarSvg(oppAv)}</div>
@@ -6249,7 +6273,7 @@
                   ${statusBadge}
                 </div>
                 <div class="text-[11px] text-zinc-400">
-                  You are <strong class="text-zinc-200">${mySide.toUpperCase()}</strong> • Turn ${g.turnNumber || 1} • Updated ${formatTimeAgo(g.updatedAt)}
+                  You are <strong class="text-zinc-200">${escapeHtml(myRoleLabel)}</strong> • Turn ${g.turnNumber || 1}
                 </div>
               </div>
             </div>
@@ -6310,7 +6334,7 @@
                 <span class="font-semibold text-sm text-amber-100 truncate">${escapeHtml(p.displayName || 'Player')}</span>
                 ${recTag}
               </div>
-              <div class="text-[11px] text-zinc-400 truncate">${existingGame ? 'Active match in progress' : 'Ready for a match'}</div>
+              <div class="text-[11px] text-zinc-400 truncate">${existingGame ? 'Active match in progress' : 'Challenge anytime'}</div>
             </div>
           </div>
           <button class="${existingGame ? 'end-turn-btn' : 'hud-btn'} px-3 py-1.5 text-xs shrink-0">
@@ -6338,10 +6362,9 @@
         const chosenP1 = p1Colors && isValidTincturePair(p1Colors.bg, p1Colors.icon)
           ? p1Colors
           : loadPreferredTincture();
-        const fallbackP2 = pickContrastingTincturePair(chosenP1);
         const initial = createInitialState({
           black: { bg: chosenP1.bg, icon: chosenP1.icon, chosen: true },
-          red: { bg: fallbackP2.bg, icon: fallbackP2.icon, chosen: false }
+          red: { bg: null, icon: null, chosen: false }
         });
         const gamesRef = collection(db, 'artifacts', appId, 'public', 'data', 'games');
         const docRef = await addDoc(gamesRef, {
@@ -6398,15 +6421,13 @@
         declareWinner(state.winner, state.winReason || 'Match complete');
       } else if (
         myOnlineSide === 'red' &&
-        state.teamColors &&
-        state.teamColors.red &&
-        state.teamColors.red.chosen === false
+        (!state.teamColors || !state.teamColors.red || state.teamColors.red.chosen === false)
       ) {
         // Prompt Player 2 to choose their heraldic colors on first open
         openMatchSetupModal({
           mode: 'online-join',
-          opponentName: gameDoc.blackName || 'Opponent',
-          opponentColors: state.teamColors.black
+          opponentName: gameDoc.blackName || 'Player 1',
+          opponentColors: state.teamColors?.black || null
         });
       }
     }
@@ -6430,12 +6451,147 @@
       }
     }
 
+    // -------------------------------------------------------------------------
+    // Human-Opponent Turn Notifications (Web Notifications API + Chime + Tab Badge)
+    // -------------------------------------------------------------------------
+    const TURN_NOTIF_PREF_KEY = 'siege_turn_notifs_v1';
+    const BASE_PAGE_TITLE = 'Siege — Hex Strategy Game';
+    let knownHumanGameTurns = new Map(); // gameId -> { turn, turnNumber, winner }
+    let seededBlackGames = false;
+    let seededRedGames = false;
+
+    function isTurnNotifsEnabled() {
+      try {
+        return localStorage.getItem(TURN_NOTIF_PREF_KEY) === 'on';
+      } catch {
+        return false;
+      }
+    }
+
+    function setTurnNotifsEnabled(enabled) {
+      try {
+        localStorage.setItem(TURN_NOTIF_PREF_KEY, enabled ? 'on' : 'off');
+      } catch {}
+      updateTurnNotifsButtonUI();
+    }
+
+    function updateTurnNotifsButtonUI() {
+      const btn = document.getElementById('btn-toggle-turn-notifs');
+      if (!btn) return;
+      const supported = (typeof Notification !== 'undefined');
+      const perm = supported ? Notification.permission : 'unsupported';
+      const enabled = isTurnNotifsEnabled();
+
+      if (enabled && (!supported || perm === 'granted')) {
+        btn.textContent = '🔔 Turn Alerts: On';
+        btn.className = 'hud-btn px-3 py-1.5 border-emerald-400/60 text-emerald-200';
+      } else if (enabled && perm === 'denied') {
+        btn.textContent = '🔔 Turn Alerts: In-App Only';
+        btn.className = 'hud-btn px-3 py-1.5 border-amber-400/50 text-amber-200';
+      } else {
+        btn.textContent = '🔕 Turn Alerts: Off';
+        btn.className = 'hud-btn px-3 py-1.5 text-zinc-300';
+      }
+    }
+
+    function playTurnNotificationChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ac = new AudioCtx();
+        const now = ac.currentTime;
+        [523.25, 659.25].forEach((freq, i) => {
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.13);
+          gain.gain.setValueAtTime(0.0001, now + i * 0.13);
+          gain.gain.exponentialRampToValueAtTime(0.075, now + i * 0.13 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.13 + 0.28);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now + i * 0.13);
+          osc.stop(now + i * 0.13 + 0.3);
+        });
+        setTimeout(() => { ac.close().catch(() => {}); }, 700);
+      } catch {}
+    }
+
+    function updateDocumentTurnTitle() {
+      if (!currentUser) {
+        document.title = BASE_PAGE_TITLE;
+        return;
+      }
+      let myTurnCount = 0;
+      for (const g of allGames) {
+        if (g.winner) continue;
+        const mySide = g.blackUid === currentUser.uid ? 'black' : (g.redUid === currentUser.uid ? 'red' : null);
+        if (mySide && g.turn === mySide) myTurnCount++;
+      }
+      document.title = myTurnCount > 0 ? `(${myTurnCount}) Your Turn — Siege` : BASE_PAGE_TITLE;
+    }
+
+    function notifyHumanOpponentTurnCompleted(gameDoc) {
+      if (!currentUser || !gameDoc || gameDoc.winner) return;
+      const mySide = gameDoc.blackUid === currentUser.uid ? 'black' : 'red';
+      const oppName = (mySide === 'black' ? gameDoc.redName : gameDoc.blackName) || 'Your opponent';
+      const turnNum = gameDoc.turnNumber || 1;
+      const viewingThisMatchInForeground =
+        !document.hidden &&
+        gameMode === 'online' &&
+        activeOnlineGameId === gameDoc.id &&
+        document.getElementById('lobby-screen').classList.contains('hidden');
+
+      if (!viewingThisMatchInForeground) {
+        showToast(`⚔️ ${oppName} completed their turn — it's your turn! (Turn ${turnNum})`);
+      }
+
+      if (!isTurnNotifsEnabled()) return;
+      playTurnNotificationChime();
+
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && !viewingThisMatchInForeground) {
+        try {
+          const notif = new Notification('Your turn in Siege!', {
+            body: `${oppName} completed their turn (Turn ${turnNum}). Click to open the match.`,
+            tag: `siege-turn-${gameDoc.id}`,
+            renotify: true
+          });
+          notif.onclick = () => {
+            window.focus();
+            openOnlineGame(gameDoc);
+            notif.close();
+          };
+        } catch {}
+      }
+    }
+
+    function processIncomingHumanGames(docsList, isSideSeeded) {
+      if (!currentUser) return;
+      for (const g of docsList) {
+        const mySide = g.blackUid === currentUser.uid ? 'black' : 'red';
+        const prev = knownHumanGameTurns.get(g.id);
+        knownHumanGameTurns.set(g.id, {
+          turn: g.turn,
+          turnNumber: g.turnNumber || 1,
+          winner: g.winner || null
+        });
+        if (!isSideSeeded) continue;
+
+        const flippedToMe = !!(prev && !prev.winner && !g.winner && prev.turn !== mySide && g.turn === mySide);
+        const brandNewReadyForMe = !!(!prev && !g.winner && g.turn === mySide);
+        if (flippedToMe || brandNewReadyForMe) {
+          notifyHumanOpponentTurnCompleted(g);
+        }
+      }
+    }
+
     function handleScopedGamesMerged() {
       const merged = new Map();
       for (const [id, g] of gamesBlackMap.entries()) merged.set(id, g);
       for (const [id, g] of gamesRedMap.entries()) merged.set(id, g);
       allGames = Array.from(merged.values());
 
+      updateDocumentTurnTitle();
       renderLobbyGames();
       renderPlayersDirectory();
 
@@ -6468,7 +6624,8 @@
             updateHUD();
             render();
             if (turnChanged && state.turn === myOnlineSide && !state.winner) {
-              showToast('Your turn!');
+              const oppName = (myOnlineSide === 'black' ? updated.redName : updated.blackName) || 'Opponent';
+              showToast(`${oppName} finished their turn — your turn!`);
             }
             if (state.winner) declareWinner(state.winner, state.winReason || 'Match complete');
           } else if (turnChanged || winnerChanged) {
@@ -6498,6 +6655,9 @@
       if (unsubGamesRed) unsubGamesRed();
       gamesBlackMap.clear();
       gamesRedMap.clear();
+      knownHumanGameTurns.clear();
+      seededBlackGames = false;
+      seededRedGames = false;
 
       const playersCol = collection(db, 'artifacts', appId, 'public', 'data', 'players');
       unsubPlayers = onSnapshot(playersCol, snap => {
@@ -6536,13 +6696,19 @@
 
       unsubGamesBlack = onSnapshot(qBlack, snap => {
         gamesBlackMap.clear();
-        snap.docs.forEach(d => gamesBlackMap.set(d.id, { id: d.id, ...d.data() }));
+        const docsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        docsList.forEach(g => gamesBlackMap.set(g.id, g));
+        processIncomingHumanGames(docsList, seededBlackGames);
+        seededBlackGames = true;
         handleScopedGamesMerged();
       }, onGamesErr);
 
       unsubGamesRed = onSnapshot(qRed, snap => {
         gamesRedMap.clear();
-        snap.docs.forEach(d => gamesRedMap.set(d.id, { id: d.id, ...d.data() }));
+        const docsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        docsList.forEach(g => gamesRedMap.set(g.id, g));
+        processIncomingHumanGames(docsList, seededRedGames);
+        seededRedGames = true;
         handleScopedGamesMerged();
       }, onGamesErr);
     }
@@ -6570,7 +6736,7 @@
         onAuthStateChanged(auth, async user => {
           currentUser = user;
           if (user) {
-            // Ensure player record exists without overwriting a custom displayName
+            // Ensure player record exists without writing login timestamps (protects online presence privacy)
             try {
               const fallbackName = user.displayName || (user.email ? user.email.split('@')[0] : 'Player');
               const playerRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', user.uid);
@@ -6578,17 +6744,19 @@
               if (!existingSnap.exists()) {
                 const initDoc = {
                   uid: user.uid,
-                  displayName: fallbackName,
-                  updatedAt: Date.now()
+                  displayName: fallbackName
                 };
                 if (hasSavedLocalAvatar()) initDoc.avatar = loadLocalAvatar();
                 await setDoc(playerRef, initDoc, { merge: true });
               } else {
                 const existing = existingSnap.data();
-                const patch = { uid: user.uid, updatedAt: Date.now() };
+                const patch = {};
                 if (!existing.displayName) patch.displayName = fallbackName;
                 if (!existing.avatar && hasSavedLocalAvatar()) patch.avatar = loadLocalAvatar();
-                await setDoc(playerRef, patch, { merge: true });
+                if (Object.keys(patch).length > 0) {
+                  patch.uid = user.uid;
+                  await setDoc(playerRef, patch, { merge: true });
+                }
               }
             } catch (e) {
               console.error('Profile sync error:', e);
@@ -6596,6 +6764,7 @@
                 showToast('Firestore permission denied saving profile — check Firestore Security Rules.');
               }
             }
+            updateTurnNotifsButtonUI();
             showLobbySignedIn();
             subscribeToLobbyData();
           } else {
@@ -6604,7 +6773,12 @@
             if (unsubGamesRed) { unsubGamesRed(); unsubGamesRed = null; }
             gamesBlackMap.clear();
             gamesRedMap.clear();
+            knownHumanGameTurns.clear();
+            seededBlackGames = false;
+            seededRedGames = false;
+            allGames = [];
             myProfile = null;
+            updateDocumentTurnTitle();
             showLobbySignedOut();
           }
         });
@@ -7452,9 +7626,9 @@
       let p1 = { bg: pref.bg, icon: pref.icon };
       let p2 = { bg: contrast.bg, icon: contrast.icon };
 
-      if (opts.mode === 'online-join' && opts.opponentColors) {
+      if (opts.mode === 'online-join' && opts.opponentColors && opts.opponentColors.bg) {
         const opp = opts.opponentColors;
-        if (p1.bg === opp.bg && p1.icon === opp.icon) {
+        if (p1.bg === opp.bg) {
           p1 = pickContrastingTincturePair(opp);
         }
       }
@@ -7480,8 +7654,25 @@
     }
 
     function setActiveSetupPair(bg, icon) {
-      if (setupCtx.activeSlot === 'p2') setupCtx.p2 = { bg, icon };
-      else setupCtx.p1 = { bg, icon };
+      if (setupCtx.activeSlot === 'p2') {
+        setupCtx.p2 = { bg, icon };
+      } else {
+        setupCtx.p1 = { bg, icon };
+        if (setupCtx.mode === 'local' && setupCtx.p2 && setupCtx.p2.bg === bg) {
+          setupCtx.p2 = pickContrastingTincturePair({ bg, icon });
+        }
+      }
+    }
+
+    function getLockedSetupBgId() {
+      if (!setupCtx) return null;
+      if (setupCtx.mode === 'online-join' && setupCtx.opponentColors && setupCtx.opponentColors.bg) {
+        return setupCtx.opponentColors.bg;
+      }
+      if (setupCtx.mode === 'local' && setupCtx.activeSlot === 'p2' && setupCtx.p1 && setupCtx.p1.bg) {
+        return setupCtx.p1.bg;
+      }
+      return null;
     }
 
     function renderMatchSetupModal() {
@@ -7503,33 +7694,33 @@
       if (setupCtx.mode === 'ai') {
         const prof = getAIProfile(setupCtx.difficulty);
         titleEl.textContent = `Challenge ${prof.name}`;
-        subEl.textContent = 'Choose your turn order and piece heraldry (1 Metal + 1 Color).';
+        subEl.textContent = 'Choose your turn order and piece heraldry (1 Metal + 1 Color). AI colors are randomized.';
         confirmBtn.textContent = 'Start Match ▶';
         cancelBtn.classList.remove('hidden');
         closeBtn.classList.remove('hidden');
       } else if (setupCtx.mode === 'local') {
         titleEl.textContent = 'Local Pass & Play Setup';
-        subEl.textContent = 'Each player chooses a Metal + Color heraldry for their army.';
+        subEl.textContent = 'Player 1 and Player 2 each choose a Metal + Color heraldry with different backgrounds.';
         confirmBtn.textContent = 'Start Local Game ▶';
         cancelBtn.classList.remove('hidden');
         closeBtn.classList.remove('hidden');
       } else if (setupCtx.mode === 'online-create') {
         titleEl.textContent = `Challenge ${setupCtx.opponentName || 'Player'}`;
-        subEl.textContent = 'Choose your piece colors (1 Metal + 1 Color). You move first.';
+        subEl.textContent = 'You are Player 1 (moves 1st). Choose your army colors (1 Metal + 1 Color).';
         confirmBtn.textContent = 'Send Challenge ▶';
         cancelBtn.classList.remove('hidden');
         closeBtn.classList.remove('hidden');
       } else if (setupCtx.mode === 'online-join') {
-        titleEl.textContent = 'Choose Your Army Colors';
-        subEl.textContent = 'Pick your heraldry (1 Metal + 1 Color) before joining the match.';
+        titleEl.textContent = 'Player 2 — Choose Your Colors';
+        subEl.textContent = 'You are Player 2 (moves 2nd). Choose a different background color than Player 1.';
         confirmBtn.textContent = 'Confirm Colors ▶';
         cancelBtn.classList.add('hidden');
         closeBtn.classList.add('hidden');
 
-        if (setupCtx.opponentColors) {
-          const oppBg = HERALDIC_TINCTURES[setupCtx.opponentColors.bg] || HERALDIC_TINCTURES.blue;
-          const oppIc = HERALDIC_TINCTURES[setupCtx.opponentColors.icon] || HERALDIC_TINCTURES.gold;
-          document.getElementById('setup-opponent-label').textContent = setupCtx.opponentName || 'Opponent';
+        if (setupCtx.opponentColors && isValidTincturePair(setupCtx.opponentColors.bg, setupCtx.opponentColors.icon)) {
+          const oppBg = HERALDIC_TINCTURES[setupCtx.opponentColors.bg];
+          const oppIc = HERALDIC_TINCTURES[setupCtx.opponentColors.icon];
+          document.getElementById('setup-opponent-label').textContent = setupCtx.opponentName || 'Player 1';
           document.getElementById('setup-opponent-colors-text').textContent = `${oppIc.name} on ${oppBg.name}`;
           document.getElementById('setup-opponent-chip').innerHTML =
             `<div class="casualty-chip" style="background:${oppBg.fill}; border-color:${oppIc.fill};">${getUnitMiniSvg('knight', oppIc.fill, oppIc.accent, oppIc.cannonMid)}</div>`;
@@ -7556,7 +7747,11 @@
       document.getElementById('setup-preview-label').textContent =
         setupCtx.mode === 'local'
           ? (setupCtx.activeSlot === 'p1' ? 'Player 1 Army Preview' : 'Player 2 Army Preview')
-          : 'Your Army Preview';
+          : setupCtx.mode === 'online-create'
+            ? 'Player 1 Army Preview'
+            : setupCtx.mode === 'online-join'
+              ? 'Player 2 Army Preview'
+              : 'Your Army Preview';
       document.getElementById('setup-tincture-summary').textContent = `${icT.name} icons on ${bgT.name}`;
 
       document.getElementById('setup-preview-row').innerHTML = ['pikeman', 'archer', 'knight', 'catapult'].map(type =>
@@ -7565,20 +7760,36 @@
         </div>`
       ).join('');
 
-      // Render Background Swatches (2 Metals + 5 Colors including Black)
+      // Render Background Swatches (2 Metals + 5 Colors; lock Player 1's background for Player 2)
+      const lockedBgId = getLockedSetupBgId();
+      const bgRuleHint = document.getElementById('setup-bg-rule-hint');
+      if (bgRuleHint) {
+        bgRuleHint.textContent = lockedBgId
+          ? `Player 1's color (${HERALDIC_TINCTURES[lockedBgId]?.name || 'taken'}) is locked`
+          : 'Any Metal or Color';
+      }
+
       const bgMetalsEl = document.getElementById('setup-bg-metals');
       const bgColorsEl = document.getElementById('setup-bg-colors');
       bgMetalsEl.innerHTML = '';
       bgColorsEl.innerHTML = '';
       for (const t of TINCTURE_LIST) {
+        const isLockedBg = !!(lockedBgId && t.id === lockedBgId);
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'tincture-swatch' + (pair.bg === t.id ? ' selected' : '');
+        btn.disabled = isLockedBg;
+        btn.className = 'tincture-swatch' + (pair.bg === t.id && !isLockedBg ? ' selected' : '');
         btn.style.backgroundColor = t.fill;
         btn.style.color = t.textOnBg;
         if (t.id === 'black' && pair.bg !== t.id) btn.style.borderColor = 'rgba(161, 161, 170, 0.55)';
-        btn.textContent = t.name;
+        if (isLockedBg) {
+          btn.title = 'Already chosen by Player 1';
+          btn.textContent = `${t.name} (P1)`;
+        } else {
+          btn.textContent = t.name;
+        }
         btn.addEventListener('click', () => {
+          if (isLockedBg) return;
           let nextIcon = pair.icon;
           // Enforce Rules of Tincture: if chosen bg has same group as current icon, auto-switch icon to opposite group
           const curIconT = HERALDIC_TINCTURES[nextIcon];
@@ -7619,12 +7830,12 @@
         (t.group === 'metal' ? iconMetalsEl : iconColorsEl).appendChild(btn);
       }
 
-      // Clash check (prevent identical bg+icon between two human players)
+      // Clash check (Player 2 cannot choose the same background color as Player 1)
       let hasClash = false;
       if (setupCtx.mode === 'local') {
-        hasClash = (setupCtx.p1.bg === setupCtx.p2.bg && setupCtx.p1.icon === setupCtx.p2.icon);
-      } else if (setupCtx.mode === 'online-join' && setupCtx.opponentColors) {
-        hasClash = (setupCtx.p1.bg === setupCtx.opponentColors.bg && setupCtx.p1.icon === setupCtx.opponentColors.icon);
+        hasClash = (setupCtx.p1.bg === setupCtx.p2.bg);
+      } else if (setupCtx.mode === 'online-join' && setupCtx.opponentColors && setupCtx.opponentColors.bg) {
+        hasClash = (setupCtx.p1.bg === setupCtx.opponentColors.bg);
       }
       clashEl.classList.toggle('hidden', !hasClash);
       confirmBtn.disabled = hasClash;
@@ -7656,6 +7867,9 @@
     });
     document.getElementById('btn-confirm-match-setup').addEventListener('click', async () => {
       if (!setupCtx) return;
+      if (setupCtx.mode === 'local' && setupCtx.p1.bg === setupCtx.p2.bg) return;
+      if (setupCtx.mode === 'online-join' && setupCtx.opponentColors?.bg && setupCtx.p1.bg === setupCtx.opponentColors.bg) return;
+
       savePreferredTincture(setupCtx.p1);
       const ctxSnap = setupCtx;
       document.getElementById('match-setup-modal').classList.add('hidden');
@@ -7672,7 +7886,7 @@
       } else if (ctxSnap.mode === 'online-join' && state && gameMode === 'online') {
         if (!state.teamColors) {
           state.teamColors = {
-            black: ctxSnap.opponentColors || { bg: 'blue', icon: 'gold', chosen: true },
+            black: ctxSnap.opponentColors || { bg: null, icon: null, chosen: false },
             red: { ...ctxSnap.p1, chosen: true }
           };
         } else {
@@ -7766,8 +7980,7 @@
           const playerRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', cred.user.uid);
           await setDoc(playerRef, {
             uid: cred.user.uid,
-            displayName,
-            updatedAt: Date.now()
+            displayName
           }, { merge: true });
         } else {
           await signInWithEmailAndPassword(auth, email, pass);
@@ -7800,6 +8013,42 @@
       }
     });
 
+    document.getElementById('btn-toggle-turn-notifs').addEventListener('click', async () => {
+      if (isTurnNotifsEnabled()) {
+        setTurnNotifsEnabled(false);
+        showToast('Turn alerts disabled.');
+        return;
+      }
+      if (typeof Notification === 'undefined') {
+        setTurnNotifsEnabled(true);
+        showToast('In-app turn alerts & chime enabled! (This browser does not support OS notifications.)');
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        setTurnNotifsEnabled(true);
+        showToast('Browser turn alerts enabled for human matches!');
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        setTurnNotifsEnabled(true);
+        showToast('Browser notifications are blocked in browser settings — in-app alerts & tab badge enabled.');
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          setTurnNotifsEnabled(true);
+          showToast('Browser turn alerts enabled for human matches!');
+        } else {
+          setTurnNotifsEnabled(false);
+          showToast('Browser notification permission was not granted.');
+        }
+      } catch {
+        setTurnNotifsEnabled(true);
+        showToast('In-app turn alerts enabled.');
+      }
+    });
+
     document.getElementById('btn-sign-out').addEventListener('click', async () => {
       if (auth) await signOut(auth);
     });
@@ -7829,7 +8078,7 @@
       errEl.classList.add('hidden');
       try {
         const playerRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', currentUser.uid);
-        await setDoc(playerRef, { uid: currentUser.uid, displayName: name, updatedAt: Date.now() }, { merge: true });
+        await setDoc(playerRef, { uid: currentUser.uid, displayName: name }, { merge: true });
         document.getElementById('profile-form-wrap').classList.add('hidden');
         document.getElementById('profile-summary-wrap').classList.remove('hidden');
       } catch (err) {
@@ -7908,24 +8157,59 @@
     });
 
     // Floating Pillage, Info-Bar Pillage & Compass widgets
+    // Guard against same-tap ghost clicks (pointerup selects unit -> widget appears -> synthetic click)
+    let lastUnitSelectTs = 0;
+    const overlayActionButtons = [
+      document.getElementById('btn-pillage-action'),
+      document.getElementById('btn-info-pillage'),
+      ...document.querySelectorAll('.compass-dir-btn')
+    ].filter(Boolean);
+
+    function disarmOverlayActionButtons() {
+      for (const btn of overlayActionButtons) {
+        delete btn.dataset.armed;
+      }
+    }
+
+    function bindIntentionalAction(btn, handler) {
+      if (!btn) return;
+      btn.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        btn.dataset.armed = '1';
+      });
+      btn.addEventListener('pointercancel', () => {
+        delete btn.dataset.armed;
+      });
+      btn.addEventListener('pointerleave', () => {
+        delete btn.dataset.armed;
+      });
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const wasArmed = btn.dataset.armed === '1';
+        delete btn.dataset.armed;
+        const isKeyboard = (e.detail === 0);
+        if (!isKeyboard && (!wasArmed || performance.now() - lastUnitSelectTs < 260)) {
+          return;
+        }
+        handler(e);
+      });
+    }
+
     ['pillage-widget', 'compass-widget', 'unit-info-bar'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('pointerdown', e => e.stopPropagation());
     });
 
-    document.getElementById('btn-pillage-action').addEventListener('click', e => {
-      e.stopPropagation();
+    bindIntentionalAction(document.getElementById('btn-pillage-action'), () => {
       executePillage();
     });
 
-    document.getElementById('btn-info-pillage').addEventListener('click', e => {
-      e.stopPropagation();
+    bindIntentionalAction(document.getElementById('btn-info-pillage'), () => {
       executePillage();
     });
 
     document.querySelectorAll('.compass-dir-btn').forEach(btn => {
-      btn.addEventListener('click', e => {
-        e.stopPropagation();
+      bindIntentionalAction(btn, () => {
         executeRotateCatapult(Number(btn.dataset.dir));
       });
     });
@@ -9133,7 +9417,7 @@
       if (currentUser && db) {
         try {
           const playerRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', currentUser.uid);
-          await setDoc(playerRef, { avatar: saved, updatedAt: Date.now() }, { merge: true });
+          await setDoc(playerRef, { avatar: saved }, { merge: true });
           showToast('Avatar saved to your account!');
         } catch (err) {
           console.error('Avatar cloud save error:', err);

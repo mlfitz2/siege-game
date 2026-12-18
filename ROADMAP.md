@@ -9,7 +9,7 @@ A living backlog for tracking ideas, polish items, and future updates for **Sieg
 ## 1. System Updates
 *Login & accounts, score/record tracking, Firestore sync, notifications, and app architecture.*
 
-- [ ] **Turn Notifications**: Notify players (e.g., email or browser notification) when an opponent submits their turn in an async match.
+- [~] **Turn Notifications**: Browser notifications, sound chime, and tab badge now trigger when a human opponent completes their turn while Siege is open; background push notifications (PWA + Firebase Cloud Messaging) or email alerts when the browser is closed remain planned.
 - [ ] **Android & iOS Mobile Apps**: Develop and package Siege as native mobile apps for Android and iOS.
 
 ---
