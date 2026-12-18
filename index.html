@@ -8180,15 +8180,13 @@
       btn.addEventListener('pointercancel', () => {
         delete btn.dataset.armed;
       });
-      btn.addEventListener('pointerleave', () => {
-        delete btn.dataset.armed;
-      });
       btn.addEventListener('click', e => {
         e.stopPropagation();
         const wasArmed = btn.dataset.armed === '1';
         delete btn.dataset.armed;
         const isKeyboard = (e.detail === 0);
-        if (!isKeyboard && (!wasArmed || performance.now() - lastUnitSelectTs < 260)) {
+        // Block ONLY an unarmed synthetic click firing immediately after tapping the board to select a unit
+        if (!isKeyboard && !wasArmed && (performance.now() - lastUnitSelectTs < 400)) {
           return;
         }
         handler(e);
