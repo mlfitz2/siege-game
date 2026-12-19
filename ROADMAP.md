@@ -61,4 +61,5 @@ A living backlog for tracking ideas, polish items, and future updates for **Sieg
 - [x] Matching 7-point geometric explosion highlight around recently captured units in the side casualty trays on the following turn
 - [x] Personalized Commander Avatar Studio in a 2.5D cel-shaded inked medieval strategy art style (skin/hair/eye colors, face shape, eyes, eyebrows, nose, mouth, complexion details like freckles & scars, hairstyles, fitted beards, 3 distinct ages [Young/Adult/Elder], 11 live facial fine-tuning sliders, medieval tunics/doublets/fur mantles/coifs/armor, and cloak colors) synced to Firestore accounts and displayed above each commander's captives tray during matches
 - [x] Refer to players by their chosen piece background color across all victory banners, siege/elimination messages, castle HUDs, unit info bars, and casualty tooltips
+- [x] Illustrated Victory & Defeat announcement popups (for live AI, Local, and Online matches plus queued async announcements when an online match finishes while away or in the lobby)
 

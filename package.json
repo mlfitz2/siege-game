@@ -10,7 +10,8 @@
     "lint": "node -e \"const fs=require('fs'); const html=fs.readFileSync('index.html','utf8'); if(!html.includes('</html>')) process.exit(1); console.log('Lint passed');\""
   },
   "devDependencies": {
-    "vite": "^6.2.0"
+    "vite": "^6.2.0",
+    "vite-plugin-pwa": "^2.0.0"
   },
   "dependencies": {
     "three": "^0.187.0"

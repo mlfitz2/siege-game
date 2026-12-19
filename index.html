@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#131915" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Siege" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
   <title>Siege — Tactical Strategy</title>
   <meta name="description" content="Asynchronous turn-based hexagonal tactical strategy game with local pass-and-play and online multiplayer." />
   <meta property="og:title" content="Siege — Tactical Strategy" />
@@ -21,6 +29,7 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: #141916;
       font-family: 'Inter', sans-serif;
@@ -35,6 +44,17 @@
       flex-direction: column;
       width: 100%;
       height: 100%;
+      height: 100dvh;
+      padding-top: env(safe-area-inset-top, 0px);
+      overflow: hidden;
+    }
+    #game-stage {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
       overflow: hidden;
     }
     #board-container {
@@ -208,6 +228,8 @@
       z-index: 50;
       background: radial-gradient(circle at top, #1d2a21 0%, #101512 100%);
       overflow-y: auto;
+      padding-top: max(16px, env(safe-area-inset-top, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
       touch-action: pan-y;
       -webkit-overflow-scrolling: touch;
       user-select: text;
@@ -245,6 +267,12 @@
       flex-direction: column;
       gap: 6px;
       pointer-events: none;
+    }
+    .side-hud-opponent {
+      left: 8px;
+    }
+    .side-hud-player {
+      right: 8px;
     }
     @media (min-width: 640px) {
       .side-hud-column {
@@ -376,6 +404,126 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .casualty-burst-svg { animation: none; }
+    }
+    /* Mobile Portrait Layout: Opponent bar ABOVE board, Player bar BELOW board */
+    @media (max-width: 900px) and (orientation: portrait) {
+      #app-shell .game-top-hud {
+        padding: 5px 8px;
+        gap: 4px 6px;
+      }
+      #app-shell .game-top-hud .hud-btn,
+      #app-shell .game-top-hud .end-turn-btn {
+        padding: 5px 8px;
+        font-size: 11px;
+        border-radius: 8px;
+      }
+      #app-shell #turn-badge {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      #app-shell #ready-pill,
+      #app-shell #black-castle-hud,
+      #app-shell #red-castle-hud {
+        padding: 3px 7px;
+        font-size: 10px;
+      }
+      .side-hud-column {
+        position: static;
+        left: auto;
+        right: auto;
+        top: auto;
+        width: 100%;
+        max-height: none;
+        flex: 0 0 auto;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 8px;
+        background: rgba(15, 21, 18, 0.96);
+        pointer-events: auto;
+      }
+      .side-hud-opponent {
+        border-bottom: 1px solid rgba(243, 198, 79, 0.25);
+      }
+      .side-hud-player {
+        border-top: 1px solid rgba(243, 198, 79, 0.25);
+        padding-bottom: calc(5px + env(safe-area-inset-bottom, 0px));
+      }
+      .side-hud-column .match-avatar-card {
+        width: auto;
+        flex: 0 0 auto;
+        flex-direction: row;
+        padding: 4px 8px 4px 5px;
+        gap: 6px;
+        border-radius: 10px;
+      }
+      .side-hud-column .match-avatar-ring {
+        width: 36px;
+        height: 36px;
+      }
+      .side-hud-column .match-avatar-name {
+        width: auto;
+        max-width: 82px;
+        text-align: left;
+        font-size: 11px;
+        padding: 0;
+      }
+      .side-hud-column .casualty-tray {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 44px;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 7px;
+        padding: 4px 8px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        touch-action: pan-x;
+      }
+      .side-hud-column .casualty-tray-header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border-bottom: none;
+        border-right: 1px solid rgba(243, 198, 79, 0.25);
+        padding: 0 7px 0 0;
+        margin: 0;
+        flex-shrink: 0;
+      }
+      .side-hud-column .casualty-tray-list {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 4px;
+      }
+      .side-hud-column .casualty-chip {
+        width: 24px;
+        height: 24px;
+      }
+      .side-hud-column .casualty-chip-recent-wrap {
+        width: 32px;
+        height: 32px;
+      }
+      #zoom-controls {
+        bottom: 8px;
+        right: 8px;
+        gap: 4px;
+      }
+      #zoom-controls .hud-btn {
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        font-size: 13px;
+        opacity: 0.85;
+      }
+      #unit-info-bar {
+        bottom: 8px;
+        left: 8px;
+        max-width: calc(100% - 50px);
+        padding: 7px 10px;
+      }
     }
     .tincture-swatch {
       position: relative;
@@ -594,6 +742,12 @@
           <p class="text-xs sm:text-sm text-zinc-400">Asynchronous Turn-Based Strategy — Play at your own pace</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-lobby-install" type="button" class="hud-btn px-3 py-2 border-emerald-400/60 text-emerald-200 bg-gradient-to-b from-emerald-900/80 to-emerald-950/90" title="Install Siege on your phone or computer">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Download the App</span>
+          </button>
           <button id="btn-lobby-avatar" class="hud-btn px-2.5 py-1.5" title="Create or customize your commander avatar">
             <span id="lobby-header-avatar-mini" class="w-5 h-5 rounded-full overflow-hidden inline-block border border-amber-400/70 bg-[#0f1512] shrink-0"></span>
             <span>Avatar</span>
@@ -694,11 +848,25 @@
             </div>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
-            <button id="btn-toggle-turn-notifs" class="hud-btn px-3 py-1.5" title="Get browser notifications when a human opponent completes their turn">🔔 Turn Alerts: Off</button>
+            <button id="btn-toggle-turn-notifs" class="hud-btn px-3 py-1.5 border-emerald-400/60 text-emerald-200" title="Toggle notifications for new human challenges and completed turns">🔔 Notifications: On</button>
             <button id="btn-customize-avatar" class="hud-btn px-3 py-1.5 border-amber-400/50 text-amber-200">🎨 Customize Avatar</button>
             <button id="btn-edit-profile" class="hud-btn px-3 py-1.5">✎ Edit Profile</button>
             <button id="btn-sign-out" class="hud-btn px-3 py-1.5 text-rose-300 border-rose-500/40">Sign Out</button>
           </div>
+        </div>
+      </section>
+
+      <!-- Active Games List -->
+      <section id="lobby-games-section" class="hidden lobby-card p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display text-base font-bold text-amber-300">Active Games</h2>
+            <p class="text-[11px] text-zinc-400">Notifications alert you when a player challenges you or finishes their turn while Siege is open.</p>
+          </div>
+          <span id="games-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-950/70 border border-amber-500/40 text-amber-200 shrink-0">0 Active</span>
+        </div>
+        <div id="active-games-list" class="space-y-2.5">
+          <p class="text-xs text-zinc-400">No active games yet. Challenge a player below to start one!</p>
         </div>
       </section>
 
@@ -712,34 +880,6 @@
           <span id="ai-overall-record-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800/90 border border-amber-500/30 text-amber-200">0W – 0L</span>
         </div>
         <div id="ai-opponents-list" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
-      </section>
-
-      <!-- Active Games List -->
-      <section id="lobby-games-section" class="hidden lobby-card p-4 sm:p-5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h2 class="font-display text-base font-bold text-amber-300">Active Games</h2>
-            <p class="text-[11px] text-zinc-400">Enable Turn Alerts above to get notified when a human opponent finishes their turn while Siege is open.</p>
-          </div>
-          <span id="games-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-950/70 border border-amber-500/40 text-amber-200 shrink-0">0 Active</span>
-        </div>
-        <div id="active-games-list" class="space-y-2.5">
-          <p class="text-xs text-zinc-400">No active games yet. Challenge a player below to start one!</p>
-        </div>
-      </section>
-
-      <!-- Head-to-Head Match History (Human Opponents) -->
-      <section id="lobby-history-section" class="hidden lobby-card p-4 sm:p-5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h2 class="font-display text-base font-bold text-amber-300">Match History</h2>
-            <p class="text-[11px] text-zinc-400">Your head-to-head win/loss record against other players</p>
-          </div>
-          <span id="history-record-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800/90 border border-amber-500/30 text-amber-200">0W – 0L</span>
-        </div>
-        <div id="match-history-list" class="space-y-2">
-          <p class="text-xs text-zinc-400">No completed matches yet. Finish an online game to track your record!</p>
-        </div>
       </section>
 
       <!-- Players Directory & Challenge Section -->
@@ -761,7 +901,7 @@
   <!-- Main Game View -->
   <div id="app-shell">
     <!-- Top HUD Bar -->
-    <header class="w-full bg-[#131915] border-b border-amber-500/30 px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
+    <header class="game-top-hud w-full bg-[#131915] border-b border-amber-500/30 px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
       <div class="flex items-center gap-2">
         <button id="btn-open-lobby" class="hud-btn" title="Return to Lobby">🏠 Lobby</button>
         <div id="turn-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-amber-400/50 bg-[#1e2621]">
@@ -799,81 +939,84 @@
       </div>
     </header>
 
-    <!-- Interactive Board Container -->
-    <main id="board-container">
-      <canvas id="game-canvas"></canvas>
-
-      <!-- Left Side Column: Opponent Avatar & Your Units Taken Captive by Opponent -->
-      <div class="side-hud-column left-2">
+    <!-- Game Stage: Side columns on desktop/landscape, top & bottom bars on mobile portrait -->
+    <div id="game-stage">
+      <!-- Opponent Strip: Desktop left rail / Mobile portrait ABOVE board -->
+      <div id="side-hud-opponent" class="side-hud-column side-hud-opponent">
         <div id="match-avatar-left" class="match-avatar-card" aria-label="Opponent avatar">
           <div id="match-avatar-left-img" class="match-avatar-ring"></div>
           <div id="match-avatar-left-name" class="match-avatar-name">Opponent</div>
         </div>
         <aside id="casualties-left" class="casualty-tray" aria-label="Your units captured by opponent">
-          <div class="text-center border-b border-amber-500/25 pb-1 mb-1.5">
+          <div class="casualty-tray-header text-center border-b border-amber-500/25 pb-1 mb-1.5">
             <div class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-rose-300/90 leading-tight">Enemy's<br/>Captives</div>
             <div id="casualties-left-count" class="text-[10px] font-bold text-zinc-300 mt-0.5">0</div>
           </div>
-          <div id="casualties-left-list" class="flex flex-wrap justify-center gap-1"></div>
+          <div id="casualties-left-list" class="casualty-tray-list flex flex-wrap justify-center gap-1"></div>
         </aside>
       </div>
 
-      <!-- Right Side Column: Player Avatar & Enemy Units You Captured -->
-      <div class="side-hud-column right-2">
+      <!-- Interactive Board Container -->
+      <main id="board-container">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Docked Top-Center Pillage Option Bar (never blocks movement hexes) -->
+        <div id="pillage-widget" class="floating-widget hidden top-3 left-1/2 -translate-x-1/2 max-w-[92%]">
+          <div class="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[#131915]/95 border border-amber-400/55 shadow-xl backdrop-blur-sm">
+            <span class="text-[11px] text-amber-100/90 font-medium hidden sm:inline">Move to a highlighted hex, or:</span>
+            <button id="btn-pillage-action" type="button" class="pillage-btn">🔥 Pillage &amp; Heal (1 MP)</button>
+          </div>
+        </div>
+
+        <!-- Floating Non-Blocking Catapult Hex Compass -->
+        <div id="compass-widget" class="floating-widget hidden">
+          <div class="compass-ring">
+            <div class="compass-center">ROTATE<br/>1 MP</div>
+            <button class="compass-dir-btn" data-slot="0" data-dir="0" style="left:50%; top:14%;">↑</button>
+            <button class="compass-dir-btn" data-slot="1" data-dir="1" style="left:81%; top:32%;">↗</button>
+            <button class="compass-dir-btn" data-slot="2" data-dir="2" style="left:81%; top:68%;">↘</button>
+            <button class="compass-dir-btn" data-slot="3" data-dir="3" style="left:50%; top:86%;">↓</button>
+            <button class="compass-dir-btn" data-slot="4" data-dir="4" style="left:19%; top:68%;">↙</button>
+            <button class="compass-dir-btn" data-slot="5" data-dir="5" style="left:19%; top:32%;">↖</button>
+          </div>
+        </div>
+
+        <!-- Selected Unit Mini Info Bar -->
+        <div id="unit-info-bar" class="hidden absolute bottom-3 left-3 z-20 bg-[#131915]/95 border border-amber-400/40 rounded-xl px-3 py-2 text-xs shadow-xl max-w-[270px]">
+          <div class="flex items-center justify-between gap-2">
+            <span id="unit-info-title" class="font-bold text-amber-300"></span>
+            <span id="unit-info-hp" class="px-1.5 py-0.5 rounded text-[10px] font-bold"></span>
+          </div>
+          <div id="unit-info-desc" class="text-[11px] text-zinc-300 mt-1 leading-snug"></div>
+          <button id="btn-info-pillage" class="pillage-btn hidden mt-2 w-full justify-center">🔥 Pillage &amp; Heal (1 MP)</button>
+        </div>
+
+        <!-- Zoom Controls -->
+        <div id="zoom-controls" class="absolute bottom-3 right-3 z-20 flex flex-col gap-1.5">
+          <button id="btn-zoom-in" class="hud-btn w-9 h-9 justify-center text-base font-bold" title="Zoom In">+</button>
+          <button id="btn-zoom-out" class="hud-btn w-9 h-9 justify-center text-base font-bold" title="Zoom Out">−</button>
+          <button id="btn-zoom-fit" class="hud-btn w-9 h-9 justify-center text-xs" title="Fit Board">⊞</button>
+        </div>
+
+        <!-- Toast Message Banner -->
+        <div id="toast-banner" class="toast-banner opacity-0"></div>
+      </main>
+
+      <!-- Player Strip: Desktop right rail / Mobile portrait BELOW board -->
+      <div id="side-hud-player" class="side-hud-column side-hud-player">
         <button id="match-avatar-right" type="button" class="match-avatar-card is-clickable" title="Click to customize your avatar" aria-label="Your avatar">
           <div id="match-avatar-right-img" class="match-avatar-ring"></div>
           <div id="match-avatar-right-name" class="match-avatar-name">You</div>
         </button>
         <aside id="casualties-right" class="casualty-tray" aria-label="Opponent units you captured">
-          <div class="text-center border-b border-amber-500/25 pb-1 mb-1.5">
+          <div class="casualty-tray-header text-center border-b border-amber-500/25 pb-1 mb-1.5">
             <div class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-amber-300/90 leading-tight">Your<br/>Captives</div>
             <div id="casualties-right-count" class="text-[10px] font-bold text-zinc-300 mt-0.5">0</div>
           </div>
-          <div id="casualties-right-list" class="flex flex-wrap justify-center gap-1"></div>
+          <div id="casualties-right-list" class="casualty-tray-list flex flex-wrap justify-center gap-1"></div>
         </aside>
       </div>
-
-      <!-- Docked Top-Center Pillage Option Bar (never blocks movement hexes) -->
-      <div id="pillage-widget" class="floating-widget hidden top-3 left-1/2 -translate-x-1/2 max-w-[92%]">
-        <div class="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[#131915]/95 border border-amber-400/55 shadow-xl backdrop-blur-sm">
-          <span class="text-[11px] text-amber-100/90 font-medium hidden sm:inline">Move to a highlighted hex, or:</span>
-          <button id="btn-pillage-action" type="button" class="pillage-btn">🔥 Pillage &amp; Heal (1 MP)</button>
-        </div>
-      </div>
-
-      <!-- Floating Non-Blocking Catapult Hex Compass -->
-      <div id="compass-widget" class="floating-widget hidden">
-        <div class="compass-ring">
-          <div class="compass-center">ROTATE<br/>1 MP</div>
-          <button class="compass-dir-btn" data-slot="0" data-dir="0" style="left:50%; top:14%;">↑</button>
-          <button class="compass-dir-btn" data-slot="1" data-dir="1" style="left:81%; top:32%;">↗</button>
-          <button class="compass-dir-btn" data-slot="2" data-dir="2" style="left:81%; top:68%;">↘</button>
-          <button class="compass-dir-btn" data-slot="3" data-dir="3" style="left:50%; top:86%;">↓</button>
-          <button class="compass-dir-btn" data-slot="4" data-dir="4" style="left:19%; top:68%;">↙</button>
-          <button class="compass-dir-btn" data-slot="5" data-dir="5" style="left:19%; top:32%;">↖</button>
-        </div>
-      </div>
-
-      <!-- Selected Unit Mini Info Bar -->
-      <div id="unit-info-bar" class="hidden absolute bottom-3 left-3 z-20 bg-[#131915]/95 border border-amber-400/40 rounded-xl px-3 py-2 text-xs shadow-xl max-w-[270px]">
-        <div class="flex items-center justify-between gap-2">
-          <span id="unit-info-title" class="font-bold text-amber-300"></span>
-          <span id="unit-info-hp" class="px-1.5 py-0.5 rounded text-[10px] font-bold"></span>
-        </div>
-        <div id="unit-info-desc" class="text-[11px] text-zinc-300 mt-1 leading-snug"></div>
-        <button id="btn-info-pillage" class="pillage-btn hidden mt-2 w-full justify-center">🔥 Pillage &amp; Heal (1 MP)</button>
-      </div>
-
-      <!-- Zoom Controls -->
-      <div class="absolute bottom-3 right-3 z-20 flex flex-col gap-1.5">
-        <button id="btn-zoom-in" class="hud-btn w-9 h-9 justify-center text-base font-bold" title="Zoom In">+</button>
-        <button id="btn-zoom-out" class="hud-btn w-9 h-9 justify-center text-base font-bold" title="Zoom Out">−</button>
-        <button id="btn-zoom-fit" class="hud-btn w-9 h-9 justify-center text-xs" title="Fit Board">⊞</button>
-      </div>
-
-      <!-- Toast Message Banner -->
-      <div id="toast-banner" class="toast-banner opacity-0"></div>
-    </main>
+    </div>
   </div>
 
   <!-- Rules Modal -->
@@ -890,7 +1033,7 @@
         <p><strong class="text-amber-300">Turns:</strong> On your turn, you may move up to <strong>all</strong> of your units. Click <strong>End Turn</strong> (or <strong>Submit Turn</strong> in online matches) when finished. All moves save automatically.</p>
         <p><strong class="text-amber-300">Victory:</strong>
           <br/>• <strong>Castle Capture:</strong> Each castle has <strong>3 directional gates</strong> (the other 3 sides are solid walls). Attacking an intact gate destroys it in <strong>1 hit</strong>. Once all 3 gates are destroyed, the castle turns <strong>OPEN</strong>—move any unit onto it to win.
-          <br/>• <strong>2-Turn Siege:</strong> Station your units directly adjacent to <strong>every remaining intact gate</strong> of the enemy castle (3 gates → all 3 gate hexes, 2 gates → both gate hexes, 1 gate → that gate hex) and hold that siege for 2 consecutive turns.
+          <br/>• <strong>2-Turn Siege:</strong> Station your units in all <strong>3 hexes directly adjacent to the enemy castle's 3 gates</strong> (blocking off every gate entrance, whether intact or breached — solid wall hexes do not count) and hold that siege for 2 consecutive turns.
         </p>
         <p><strong class="text-amber-300">Castles &amp; Garrisons:</strong> Your units may pass through or station inside your own castle. Archers and Cannons inside a castle can still fire outward. Enemy Pikemen and Knights cannot attack a unit inside your castle until all 3 gates are destroyed—however, enemy Archers and Cannons can still shoot units stationed inside a castle.</p>
         <p><strong class="text-amber-300">Health &amp; Pillaging:</strong> Units have <strong>Healthy → Damaged → Dead</strong>. Damaged units can spend 1 MP to <strong>Pillage &amp; Heal</strong> on unpillaged green land, restoring full health and turning the hex permanently <strong>grayish-brown</strong> so it cannot be pillaged again.</p>
@@ -905,17 +1048,29 @@
     </div>
   </div>
 
-  <!-- Victory Modal -->
+  <!-- Victory / Defeat Announcement Modal -->
   <div id="victory-modal" class="modal-backdrop hidden">
-    <div class="modal-card text-center">
-      <div class="text-4xl mb-2">👑</div>
-      <h2 id="victory-title" class="font-display text-2xl font-extrabold text-amber-300 mb-2">VICTORY</h2>
-      <p id="victory-reason" class="text-sm text-zinc-200 mb-5"></p>
-      <div class="flex justify-center gap-3 flex-wrap">
-        <button id="btn-victory-undo" class="hud-btn px-4 py-2">↩ Undo Last Move</button>
-        <button id="btn-victory-lobby" class="hud-btn px-4 py-2">🏠 Lobby</button>
-        <button id="btn-victory-rematch" class="end-turn-btn px-5 py-2 hidden">⚔️ Rematch</button>
-        <button id="btn-victory-new" class="end-turn-btn px-5 py-2">Play Again</button>
+    <div id="victory-modal-card" class="modal-card max-w-lg p-0 overflow-hidden text-center border-2 border-amber-400/75">
+      <div class="relative w-full aspect-[4/3] max-h-[290px] overflow-hidden bg-[#0e1310]">
+        <img id="victory-art" src="/assets/aistudio/1797633094702_594e115f.jpg" alt="Match result illustration" class="w-full h-full object-cover object-[center_20%]" />
+        <div id="victory-art-vignette" class="absolute inset-0 bg-gradient-to-t from-[#1a211d] via-[#1a211d]/35 to-black/25 pointer-events-none"></div>
+        <button id="btn-victory-close" type="button" class="absolute top-2.5 right-2.5 hud-btn w-8 h-8 justify-center rounded-full bg-black/65 border-amber-400/40" title="Close">✕</button>
+        <div class="absolute inset-x-0 bottom-2 px-4">
+          <div id="victory-kicker" class="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-200/90 drop-shadow">Battle Concluded</div>
+          <h2 id="victory-title" class="font-display text-3xl sm:text-4xl font-extrabold tracking-wide text-amber-300 drop-shadow-[0_3px_12px_rgba(0,0,0,0.9)]">VICTORY!</h2>
+        </div>
+      </div>
+      <div class="px-5 pt-3 pb-5 space-y-3">
+        <div id="victory-subtitle" class="text-sm font-semibold text-amber-100"></div>
+        <p id="victory-reason" class="text-xs sm:text-sm text-zinc-300 leading-relaxed"></p>
+        <div class="flex justify-center gap-2.5 flex-wrap pt-1">
+          <button id="btn-victory-undo" type="button" class="hud-btn px-4 py-2 hidden">↩ Undo Last Move</button>
+          <button id="btn-victory-view-board" type="button" class="hud-btn px-4 py-2 hidden">👁 View Board</button>
+          <button id="btn-victory-lobby" type="button" class="hud-btn px-4 py-2">🏠 Lobby</button>
+          <button id="btn-victory-rematch" type="button" class="end-turn-btn px-5 py-2 hidden">⚔️ Rematch</button>
+          <button id="btn-victory-new" type="button" class="end-turn-btn px-5 py-2">⚔️ Play Again</button>
+          <button id="btn-victory-dismiss" type="button" class="end-turn-btn px-5 py-2 hidden">Continue</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1219,6 +1374,93 @@
         <button id="btn-avatar-save" class="end-turn-btn px-5 py-2">✓ Save Avatar</button>
       </div>
     </div>
+  </div>
+
+  <!-- PWA Download / Install Guide Modal (Android & iOS) -->
+  <div id="pwa-install-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pwa-modal-title">
+    <div class="modal-card max-w-md space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-amber-500/30 pb-3">
+        <div class="flex items-center gap-3">
+          <img src="/pwa-192x192.png" alt="Siege app icon" class="w-12 h-12 rounded-xl border border-amber-400/50 shadow-lg shrink-0" />
+          <div>
+            <h2 id="pwa-modal-title" class="font-display text-lg font-bold text-amber-300">Download Siege</h2>
+            <p class="text-[11px] text-zinc-400">Add directly to your home screen — no app store needed.</p>
+          </div>
+        </div>
+        <button id="close-pwa-modal" type="button" class="hud-btn shrink-0" aria-label="Close">✕</button>
+      </div>
+
+      <!-- Platform Switcher -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#101613] border border-amber-500/25">
+        <button id="btn-pwa-tab-android" type="button" class="avatar-option-btn py-2 text-xs">Android / Desktop</button>
+        <button id="btn-pwa-tab-ios" type="button" class="avatar-option-btn py-2 text-xs">iPhone / iPad (iOS)</button>
+      </div>
+
+      <!-- Android / Desktop Instructions -->
+      <div id="pwa-panel-android" class="space-y-3 text-xs text-zinc-200 leading-relaxed">
+        <button id="btn-pwa-native-install" type="button" class="hidden end-turn-btn w-full py-2.5 text-sm flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Install Siege Now</span>
+        </button>
+
+        <div id="pwa-android-manual-steps" class="rounded-xl bg-[#111714] border border-amber-500/25 p-3.5 space-y-2.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300/90">How to Install on Android (Chrome)</p>
+          <ol class="space-y-2 list-decimal list-inside text-zinc-200">
+            <li>Tap the browser menu <strong>(⋮)</strong> in the top-right corner of Chrome.</li>
+            <li>Tap <strong>Add to Home screen</strong> (or <strong>Install app</strong>).</li>
+            <li>Tap <strong>Install</strong> to place <strong>Siege</strong> right on your home screen.</li>
+          </ol>
+          <p class="text-[11px] text-zinc-400 pt-1 border-t border-white/10">On a laptop in Chrome or Edge, click the install icon in the right side of the address bar.</p>
+        </div>
+      </div>
+
+      <!-- iOS Safari Instructions -->
+      <div id="pwa-panel-ios" class="hidden space-y-3 text-xs text-zinc-200 leading-relaxed">
+        <div id="pwa-ios-non-safari-note" class="hidden rounded-xl bg-amber-950/60 border border-amber-400/50 p-3 space-y-2">
+          <p class="text-amber-200 font-semibold">Apple requires Safari to install web apps.</p>
+          <p class="text-[11px] text-amber-100/90">Copy this link and open it in <strong>Safari</strong>, then follow the steps below:</p>
+          <button id="btn-pwa-copy-link" type="button" class="hud-btn w-full justify-center py-1.5 text-amber-200 border-amber-400/50">📋 Copy Game Link for Safari</button>
+        </div>
+
+        <div class="rounded-xl bg-[#111714] border border-amber-500/25 p-3.5 space-y-2.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300/90">How to Install on iPhone / iPad (Safari)</p>
+          <ol class="space-y-2.5 text-zinc-200">
+            <li class="flex items-start gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <span>Tap the <strong>Share</strong> button
+                <span class="inline-flex items-center justify-center w-5 h-5 mx-0.5 rounded bg-zinc-800 border border-zinc-600 align-middle">
+                  <svg class="w-3.5 h-3.5 text-sky-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4m0 0L8 6m4-4v13" />
+                  </svg>
+                </span>
+                in Safari's toolbar.
+              </span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+              <span>Scroll down the share sheet and tap <strong>Add to Home Screen</strong>.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">3</span>
+              <span>Tap <strong>Add</strong> in the top-right corner. Launch <strong>Siege</strong> from your home screen for full-screen play!</span>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1 text-[11px] text-zinc-400">
+        <span>Works full-screen &amp; supports offline AI play.</span>
+        <button id="btn-pwa-modal-done" type="button" class="hud-btn px-4 py-1.5">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offline Mode Indicator -->
+  <div id="offline-indicator" class="hidden fixed bottom-3 left-3 z-[70] flex items-center gap-2 rounded-full bg-amber-950/95 border border-amber-400/60 px-3.5 py-1.5 text-xs font-semibold text-amber-100 shadow-xl backdrop-blur-sm">
+    <span class="h-2 w-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+    <span>Offline Mode — AI &amp; Local play available</span>
   </div>
 
   <script type="module">
@@ -1742,16 +1984,11 @@
 
     function isCastleUnderSiege(castleTeam) {
       const castle = state.castles[castleTeam];
-      const intactHexes = getIntactGateHexes(castle);
-      if (intactHexes.length > 0) {
-        // Every remaining intact gate must have an enemy unit directly adjacent to it
-        return intactHexes.every(gh => {
-          const u = getUnitAt(gh.c, gh.r);
-          return !!(u && u.team !== castleTeam);
-        });
-      }
-      // If all 3 gates are already destroyed (open castle), holding any gate hex maintains siege
-      return getAllGateHexes(castle).some(gh => {
+      const gateHexes = getAllGateHexes(castle);
+      if (gateHexes.length < 3) return false;
+      // All 3 hexes directly adjacent to the castle's 3 gates must be occupied by enemy units
+      // (every gate entrance must be blocked off, whether intact or breached)
+      return gateHexes.every(gh => {
         const u = getUnitAt(gh.c, gh.r);
         return !!(u && u.team !== castleTeam);
       });
@@ -4136,6 +4373,89 @@
       }
     }
 
+    const VICTORY_ART_URL = '/assets/aistudio/1797633094702_594e115f.jpg';
+    const DEFEAT_ART_URL = '/assets/aistudio/1797633098832_aed4aaf4.jpg';
+    let activeResultModalCtx = null; // { kind: 'live' | 'async', gameDoc?, oppUid?, oppName? }
+
+    function playMatchOutcomeChime(isVictory) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ac = new AudioCtx();
+        const now = ac.currentTime;
+        const notes = isVictory
+          ? [523.25, 659.25, 783.99, 1046.5]   // C5-E5-G5-C6 triumph
+          : [329.63, 293.66, 261.63, 220.0];   // E4-D4-C4-A3 somber defeat
+        notes.forEach((freq, i) => {
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = isVictory ? 'triangle' : 'sine';
+          const start = now + i * (isVictory ? 0.1 : 0.16);
+          const dur = i === notes.length - 1 ? 0.45 : 0.22;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(isVictory ? 0.08 : 0.065, start + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(start);
+          osc.stop(start + dur + 0.03);
+        });
+        setTimeout(() => { ac.close().catch(() => {}); }, 1300);
+      } catch {}
+    }
+
+    function showOutcomeModal(opts) {
+      // opts: { isDefeat, title, kicker, subtitle, reason, mode: 'live-local'|'live-ai'|'live-online'|'async-online', canUndo, ctx, playSound }
+      const modal = document.getElementById('victory-modal');
+      const card = document.getElementById('victory-modal-card');
+      const art = document.getElementById('victory-art');
+      const kickerEl = document.getElementById('victory-kicker');
+      const titleEl = document.getElementById('victory-title');
+      const subtitleEl = document.getElementById('victory-subtitle');
+      const reasonEl = document.getElementById('victory-reason');
+
+      activeResultModalCtx = opts.ctx || null;
+
+      const isDefeat = !!opts.isDefeat;
+      art.src = isDefeat ? DEFEAT_ART_URL : VICTORY_ART_URL;
+      art.alt = isDefeat ? 'Defeated knight in the rain before a fallen castle' : 'Victorious knight raising sword and banner on castle battlements';
+
+      if (isDefeat) {
+        card.style.borderColor = 'rgba(244, 63, 94, 0.65)';
+        card.style.boxShadow = '0 24px 60px rgba(0,0,0,0.8), 0 0 42px rgba(190,18,60,0.28)';
+        kickerEl.className = 'text-[11px] font-bold uppercase tracking-[0.22em] text-rose-200/90 drop-shadow';
+        titleEl.className = 'font-display text-3xl sm:text-4xl font-extrabold tracking-wide text-rose-300 drop-shadow-[0_3px_12px_rgba(0,0,0,0.95)]';
+      } else {
+        card.style.borderColor = 'rgba(251, 191, 36, 0.8)';
+        card.style.boxShadow = '0 24px 60px rgba(0,0,0,0.8), 0 0 48px rgba(245,158,11,0.3)';
+        kickerEl.className = 'text-[11px] font-bold uppercase tracking-[0.22em] text-amber-200/90 drop-shadow';
+        titleEl.className = 'font-display text-3xl sm:text-4xl font-extrabold tracking-wide text-amber-300 drop-shadow-[0_3px_12px_rgba(0,0,0,0.95)]';
+      }
+
+      kickerEl.textContent = opts.kicker || (isDefeat ? 'Fallen in Battle' : 'Glorious Triumph');
+      titleEl.textContent = opts.title || (isDefeat ? 'DEFEAT' : 'VICTORY!');
+      subtitleEl.textContent = opts.subtitle || '';
+      subtitleEl.classList.toggle('hidden', !opts.subtitle);
+      reasonEl.textContent = opts.reason || '';
+
+      const isAsync = opts.mode === 'async-online';
+      const isOnlineLive = opts.mode === 'live-online';
+      const isLocalLive = opts.mode === 'live-local';
+
+      document.getElementById('btn-victory-undo').classList.toggle('hidden', !isLocalLive || !opts.canUndo);
+      document.getElementById('btn-victory-view-board').classList.toggle('hidden', !isAsync);
+      document.getElementById('btn-victory-lobby').classList.toggle('hidden', isAsync);
+      document.getElementById('btn-victory-rematch').classList.toggle('hidden', !(isOnlineLive || isAsync));
+      document.getElementById('btn-victory-new').classList.toggle('hidden', isOnlineLive || isAsync);
+      document.getElementById('btn-victory-dismiss').classList.toggle('hidden', !isAsync);
+
+      modal.classList.remove('hidden');
+      if (opts.playSound !== false) {
+        playMatchOutcomeChime(!isDefeat);
+      }
+    }
+
     function declareWinner(team, reason) {
       const wasAlreadyRecorded = !!state.resultRecorded;
       state.winner = team;
@@ -4149,19 +4469,59 @@
         clearSavedAIGame(aiDifficulty);
       }
 
-      const colorUpper = getTeamColorName(team).toUpperCase();
-      const winnerLabel = gameMode === 'ai'
-        ? (team === myAISide ? `YOU WIN! (${colorUpper})` : `${getAIProfile(aiDifficulty).name.toUpperCase()} (${colorUpper}) WINS!`)
-        : (gameMode === 'online'
-          ? (team === myOnlineSide ? `YOU WIN! (${colorUpper})` : `${getTeamDisplayName(team).toUpperCase()} (${colorUpper}) WINS!`)
-          : `${colorUpper} WINS!`);
+      if (gameMode === 'online' && activeOnlineGameId) {
+        markOnlineResultSeen(activeOnlineGameId);
+      }
 
-      document.getElementById('victory-title').textContent = winnerLabel;
-      document.getElementById('victory-reason').textContent = reason;
-      document.getElementById('btn-victory-undo').classList.toggle('hidden', gameMode !== 'local' || undoStack.length === 0);
-      document.getElementById('btn-victory-new').classList.toggle('hidden', gameMode === 'online');
-      document.getElementById('btn-victory-rematch').classList.toggle('hidden', gameMode !== 'online');
-      document.getElementById('victory-modal').classList.remove('hidden');
+      const colorName = getTeamColorName(team);
+      const colorUpper = colorName.toUpperCase();
+
+      let isDefeat = false;
+      let title = `${colorUpper} WINS!`;
+      let kicker = 'Battle Concluded';
+      let subtitle = `${colorName} claimed the field`;
+      let mode = 'live-local';
+      let ctx = { kind: 'live' };
+
+      if (gameMode === 'ai') {
+        mode = 'live-ai';
+        const aiName = getAIProfile(aiDifficulty).name;
+        const playerWon = (team === myAISide);
+        isDefeat = !playerWon;
+        title = playerWon ? 'VICTORY!' : 'DEFEAT';
+        kicker = playerWon ? 'Glorious Triumph' : 'Fallen in Battle';
+        subtitle = playerWon
+          ? `You (${colorName}) defeated ${aiName}`
+          : `${aiName} (${colorName}) won the match`;
+      } else if (gameMode === 'online') {
+        mode = 'live-online';
+        const playerWon = (team === myOnlineSide);
+        const oppUid = activeOnlineGameMeta
+          ? (activeOnlineGameMeta.blackUid === currentUser?.uid ? activeOnlineGameMeta.redUid : activeOnlineGameMeta.blackUid)
+          : null;
+        const oppName = activeOnlineGameMeta
+          ? ((activeOnlineGameMeta.blackUid === currentUser?.uid ? activeOnlineGameMeta.redName : activeOnlineGameMeta.blackName) || 'Opponent')
+          : 'Opponent';
+        isDefeat = !playerWon;
+        title = playerWon ? 'VICTORY!' : 'DEFEAT';
+        kicker = playerWon ? 'Glorious Triumph' : 'Fallen in Battle';
+        subtitle = playerWon
+          ? `You (${colorName}) defeated ${oppName}`
+          : `${oppName} (${colorName}) won the match`;
+        ctx = { kind: 'live', oppUid, oppName, gameDoc: activeOnlineGameMeta };
+      }
+
+      showOutcomeModal({
+        isDefeat,
+        title,
+        kicker,
+        subtitle,
+        reason,
+        mode,
+        canUndo: gameMode === 'local' && undoStack.length > 0,
+        ctx,
+        playSound: true
+      });
       if (gameMode === 'ai') renderLobbyAIOpponents();
     }
 
@@ -4217,10 +4577,15 @@
       return BOARD_BOUNDS;
     }
 
+    function isMobilePortraitLayout() {
+      return window.innerWidth <= 900 && window.innerHeight > window.innerWidth;
+    }
+
     function fitBoardToView() {
       const b = getBoardBounds();
-      const padX = canvasW >= 640 ? 96 : 66;
-      const padY = 20;
+      const portrait = isMobilePortraitLayout();
+      const padX = portrait ? 6 : (canvasW >= 640 ? 96 : 66);
+      const padY = portrait ? 8 : 20;
       const zx = (canvasW - padX * 2) / b.w;
       const zy = (canvasH - padY * 2) / b.h;
       cam.zoom = Math.max(cam.minZoom, Math.min(1.4, Math.min(zx, zy)));
@@ -5560,9 +5925,10 @@
       if (sel.type === 'catapult') {
         compassWidget.classList.remove('hidden');
         const size = 112;
+        const sideMargin = isMobilePortraitLayout() ? 10 : 70;
         let left = sp.x - offsetDist - size;
-        if (left < 74) left = sp.x + offsetDist;
-        left = Math.max(70, Math.min(canvasW - size - 70, left));
+        if (left < sideMargin + 4) left = sp.x + offsetDist;
+        left = Math.max(sideMargin, Math.min(canvasW - size - sideMargin, left));
         let top = Math.max(10, Math.min(canvasH - size - 10, sp.y - size / 2));
         compassWidget.style.left = `${left}px`;
         compassWidget.style.top = `${top}px`;
@@ -6083,7 +6449,6 @@
       document.getElementById('profile-form-wrap').classList.add('hidden');
       document.getElementById('profile-summary-wrap').classList.add('hidden');
       document.getElementById('lobby-games-section').classList.add('hidden');
-      document.getElementById('lobby-history-section').classList.add('hidden');
       document.getElementById('lobby-players-section').classList.add('hidden');
       refreshMyAvatarDisplays();
     }
@@ -6094,7 +6459,6 @@
       document.getElementById('profile-form-wrap').classList.add('hidden');
       document.getElementById('profile-summary-wrap').classList.remove('hidden');
       document.getElementById('lobby-games-section').classList.remove('hidden');
-      document.getElementById('lobby-history-section').classList.remove('hidden');
       document.getElementById('lobby-players-section').classList.remove('hidden');
 
       const name = myProfile?.displayName || currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Player');
@@ -6148,76 +6512,10 @@
       return stats;
     }
 
-    function renderMatchHistory() {
-      if (!currentUser) return;
-      const listEl = document.getElementById('match-history-list');
-      const badgeEl = document.getElementById('history-record-badge');
-      const statsMap = getHeadToHeadStatsMap();
-      const rows = Array.from(statsMap.values()).map(r => ({ ...r, isAI: false }));
-
-      // Include played AI opponents as separate players in your head-to-head record
-      const aiRecs = loadAIRecords();
-      for (const prof of AI_PROFILES) {
-        const r = aiRecs[prof.id];
-        if (r && (r.wins + r.losses) > 0) {
-          rows.push({
-            uid: `ai-${prof.id}`,
-            name: prof.name,
-            wins: r.wins,
-            losses: r.losses,
-            lastPlayed: r.lastPlayed || 0,
-            isAI: true
-          });
-        }
-      }
-
-      rows.sort((a, b) => {
-        const totDiff = (b.wins + b.losses) - (a.wins + a.losses);
-        if (totDiff !== 0) return totDiff;
-        return b.lastPlayed - a.lastPlayed;
-      });
-
-      let totalWins = 0;
-      let totalLosses = 0;
-      for (const r of rows) {
-        totalWins += r.wins;
-        totalLosses += r.losses;
-      }
-      badgeEl.textContent = `${totalWins}W – ${totalLosses}L`;
-
-      if (rows.length === 0) {
-        listEl.innerHTML = '<p class="text-xs text-zinc-400">No completed matches yet. Finish a game against a player or AI opponent to track your record!</p>';
-        return;
-      }
-
-      listEl.innerHTML = '';
-      for (const rec of rows) {
-        const total = rec.wins + rec.losses;
-        const aiTag = rec.isAI
-          ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-zinc-800 border border-amber-500/30 text-amber-300 uppercase">AI</span>`
-          : '';
-        const item = document.createElement('div');
-        item.className = 'flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-[#111714] border border-amber-500/20';
-        item.innerHTML = `
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="font-semibold text-sm text-amber-100 truncate">${escapeHtml(rec.name)}</span>
-              ${aiTag}
-            </div>
-            <div class="text-[11px] text-zinc-400">${total} completed ${total === 1 ? 'game' : 'games'}</div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0 text-xs font-bold">
-            <span class="px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/40 text-emerald-300">${rec.wins}W</span>
-            <span class="px-2 py-0.5 rounded-full bg-rose-950/90 border border-rose-500/40 text-rose-300">${rec.losses}L</span>
-          </div>
-        `;
-        listEl.appendChild(item);
-      }
-    }
-
     function renderLobbyGames() {
       if (!currentUser) return;
       const listEl = document.getElementById('active-games-list');
+      const h2hMap = getHeadToHeadStatsMap();
       const activeGames = allGames
         .filter(g => !g.winner && (g.blackUid === currentUser.uid || g.redUid === currentUser.uid))
         .sort((a, b) => {
@@ -6239,6 +6537,10 @@
           const oppName = mySide === 'black' ? g.redName : g.blackName;
           const oppAv = getPlayerAvatarByUid(oppUid);
           const isMyTurn = g.turn === mySide;
+          const rec = h2hMap.get(oppUid);
+          const recTag = rec
+            ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-zinc-800 border border-amber-500/25 text-amber-200 shrink-0" title="Your running score vs ${escapeHtml(oppName || 'Opponent')}"><span class="text-emerald-300">${rec.wins}W</span> – <span class="text-rose-300">${rec.losses}L</span></span>`
+            : '';
 
           const row = document.createElement('div');
           row.className = 'flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#111714] border ' +
@@ -6270,6 +6572,7 @@
               <div class="space-y-0.5 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="font-bold text-sm text-amber-100">vs ${safeOppName}</span>
+                  ${recTag}
                   ${statusBadge}
                 </div>
                 <div class="text-[11px] text-zinc-400">
@@ -6285,8 +6588,6 @@
           listEl.appendChild(row);
         }
       }
-
-      renderMatchHistory();
     }
 
     function findActiveOnlineGameWith(opponentUid) {
@@ -6310,6 +6611,34 @@
         return (p.displayName || '').toLowerCase().includes(search);
       });
 
+      // Order: players you've played against first (by completed games desc),
+      // then players you haven't played against yet (by most recent login desc, without exposing login timestamps).
+      others.sort((a, b) => {
+        const recA = h2hMap.get(a.uid);
+        const recB = h2hMap.get(b.uid);
+        const compA = recA ? (recA.wins + recA.losses) : 0;
+        const compB = recB ? (recB.wins + recB.losses) : 0;
+        const activeA = !!findActiveOnlineGameWith(a.uid);
+        const activeB = !!findActiveOnlineGameWith(b.uid);
+        const playedA = compA > 0 || activeA;
+        const playedB = compB > 0 || activeB;
+
+        if (playedA !== playedB) return playedA ? -1 : 1;
+
+        if (playedA && playedB) {
+          if (compB !== compA) return compB - compA;
+          const lastA = recA ? recA.lastPlayed : 0;
+          const lastB = recB ? recB.lastPlayed : 0;
+          if (lastB !== lastA) return lastB - lastA;
+          return (a.displayName || '').localeCompare(b.displayName || '');
+        }
+
+        const loginA = Number(a.lastLoginAt || a.updatedAt || 0);
+        const loginB = Number(b.lastLoginAt || b.updatedAt || 0);
+        if (loginB !== loginA) return loginB - loginA;
+        return (a.displayName || '').localeCompare(b.displayName || '');
+      });
+
       if (others.length === 0) {
         listEl.innerHTML = '<p class="text-xs text-zinc-400 col-span-full">No other players found yet. Share your game link so friends can sign up!</p>';
         return;
@@ -6319,9 +6648,13 @@
       for (const p of others) {
         const existingGame = findActiveOnlineGameWith(p.uid);
         const rec = h2hMap.get(p.uid);
+        const completed = rec ? (rec.wins + rec.losses) : 0;
         const recTag = rec
-          ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-zinc-800 text-amber-200 shrink-0">${rec.wins}W–${rec.losses}L</span>`
+          ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-zinc-800 border border-amber-500/25 shrink-0" title="Your running score vs ${escapeHtml(p.displayName || 'Player')}"><span class="text-emerald-300">${rec.wins}W</span> – <span class="text-rose-300">${rec.losses}L</span></span>`
           : '';
+        const subtitle = existingGame
+          ? (completed > 0 ? `Active match • ${completed} ${completed === 1 ? 'game' : 'games'} played` : 'Active match in progress')
+          : (completed > 0 ? `${completed} completed ${completed === 1 ? 'game' : 'games'}` : 'Challenge anytime');
         const pAv = p.avatar ? normalizeAvatarConfig(p.avatar) : getSeededAvatar(p.uid);
         const card = document.createElement('div');
         card.className = 'flex items-center justify-between gap-2 p-3 rounded-xl bg-[#111714] border ' +
@@ -6334,7 +6667,7 @@
                 <span class="font-semibold text-sm text-amber-100 truncate">${escapeHtml(p.displayName || 'Player')}</span>
                 ${recTag}
               </div>
-              <div class="text-[11px] text-zinc-400 truncate">${existingGame ? 'Active match in progress' : 'Challenge anytime'}</div>
+              <div class="text-[11px] text-zinc-400 truncate">${subtitle}</div>
             </div>
           </div>
           <button class="${existingGame ? 'end-turn-btn' : 'hud-btn'} px-3 py-1.5 text-xs shrink-0">
@@ -6396,7 +6729,7 @@
       }
     }
 
-    function openOnlineGame(gameDoc) {
+    function openOnlineGame(gameDoc, opts = {}) {
       aiRunToken++;
       aiThinking = false;
       aiTrail = null;
@@ -6418,7 +6751,9 @@
       updateHUD();
       render();
       if (state.winner) {
-        declareWinner(state.winner, state.winReason || 'Match complete');
+        if (!opts.suppressWinnerModal) {
+          declareWinner(state.winner, state.winReason || 'Match complete');
+        }
       } else if (
         myOnlineSide === 'red' &&
         (!state.teamColors || !state.teamColors.red || state.teamColors.red.chosen === false)
@@ -6452,19 +6787,22 @@
     }
 
     // -------------------------------------------------------------------------
-    // Human-Opponent Turn Notifications (Web Notifications API + Chime + Tab Badge)
+    // Human-Opponent Notifications (Completed Turns & New Challenges — On by default)
     // -------------------------------------------------------------------------
     const TURN_NOTIF_PREF_KEY = 'siege_turn_notifs_v1';
+    const NOTIF_PROMPTED_KEY = 'siege_notif_prompted_v1';
     const BASE_PAGE_TITLE = 'Siege — Hex Strategy Game';
     let knownHumanGameTurns = new Map(); // gameId -> { turn, turnNumber, winner }
     let seededBlackGames = false;
     let seededRedGames = false;
+    let browserNotifPromptArmed = false;
 
     function isTurnNotifsEnabled() {
       try {
-        return localStorage.getItem(TURN_NOTIF_PREF_KEY) === 'on';
+        // Enabled by default; players can toggle off anytime
+        return localStorage.getItem(TURN_NOTIF_PREF_KEY) !== 'off';
       } catch {
-        return false;
+        return true;
       }
     }
 
@@ -6475,6 +6813,22 @@
       updateTurnNotifsButtonUI();
     }
 
+    function armOneTimeBrowserNotifPrompt() {
+      if (browserNotifPromptArmed) return;
+      if (!isTurnNotifsEnabled()) return;
+      if (typeof Notification === 'undefined' || Notification.permission !== 'default') return;
+      try {
+        if (localStorage.getItem(NOTIF_PROMPTED_KEY) === '1') return;
+      } catch {}
+      browserNotifPromptArmed = true;
+      document.addEventListener('pointerdown', () => {
+        if (!currentUser || !isTurnNotifsEnabled()) return;
+        if (typeof Notification === 'undefined' || Notification.permission !== 'default') return;
+        try { localStorage.setItem(NOTIF_PROMPTED_KEY, '1'); } catch {}
+        Notification.requestPermission().then(() => updateTurnNotifsButtonUI()).catch(() => {});
+      }, { once: true });
+    }
+
     function updateTurnNotifsButtonUI() {
       const btn = document.getElementById('btn-toggle-turn-notifs');
       if (!btn) return;
@@ -6482,15 +6836,15 @@
       const perm = supported ? Notification.permission : 'unsupported';
       const enabled = isTurnNotifsEnabled();
 
-      if (enabled && (!supported || perm === 'granted')) {
-        btn.textContent = '🔔 Turn Alerts: On';
-        btn.className = 'hud-btn px-3 py-1.5 border-emerald-400/60 text-emerald-200';
-      } else if (enabled && perm === 'denied') {
-        btn.textContent = '🔔 Turn Alerts: In-App Only';
+      if (!enabled) {
+        btn.textContent = '🔕 Notifications: Off';
+        btn.className = 'hud-btn px-3 py-1.5 text-zinc-300';
+      } else if (supported && perm === 'denied') {
+        btn.textContent = '🔔 Notifications: In-App';
         btn.className = 'hud-btn px-3 py-1.5 border-amber-400/50 text-amber-200';
       } else {
-        btn.textContent = '🔕 Turn Alerts: Off';
-        btn.className = 'hud-btn px-3 py-1.5 text-zinc-300';
+        btn.textContent = '🔔 Notifications: On';
+        btn.className = 'hud-btn px-3 py-1.5 border-emerald-400/60 text-emerald-200';
       }
     }
 
@@ -6523,16 +6877,33 @@
         return;
       }
       let myTurnCount = 0;
+      let pendingChallengeCount = 0;
       for (const g of allGames) {
         if (g.winner) continue;
         const mySide = g.blackUid === currentUser.uid ? 'black' : (g.redUid === currentUser.uid ? 'red' : null);
-        if (mySide && g.turn === mySide) myTurnCount++;
+        if (!mySide) continue;
+        if (g.turn === mySide) {
+          myTurnCount++;
+        } else if (mySide === 'red') {
+          try {
+            const parsed = g.stateJson ? JSON.parse(g.stateJson) : null;
+            if (parsed?.teamColors?.red?.chosen === false) pendingChallengeCount++;
+          } catch {}
+        }
       }
-      document.title = myTurnCount > 0 ? `(${myTurnCount}) Your Turn — Siege` : BASE_PAGE_TITLE;
+      if (myTurnCount > 0) {
+        document.title = `(${myTurnCount}) Your Turn — Siege`;
+      } else if (pendingChallengeCount > 0) {
+        document.title = `(${pendingChallengeCount}) New Challenge — Siege`;
+      } else {
+        document.title = BASE_PAGE_TITLE;
+      }
     }
 
-    function notifyHumanOpponentTurnCompleted(gameDoc) {
+    function notifyHumanMatchEvent(gameDoc, eventKind) {
       if (!currentUser || !gameDoc || gameDoc.winner) return;
+      if (!isTurnNotifsEnabled()) return;
+
       const mySide = gameDoc.blackUid === currentUser.uid ? 'black' : 'red';
       const oppName = (mySide === 'black' ? gameDoc.redName : gameDoc.blackName) || 'Your opponent';
       const turnNum = gameDoc.turnNumber || 1;
@@ -6542,18 +6913,36 @@
         activeOnlineGameId === gameDoc.id &&
         document.getElementById('lobby-screen').classList.contains('hidden');
 
-      if (!viewingThisMatchInForeground) {
-        showToast(`⚔️ ${oppName} completed their turn — it's your turn! (Turn ${turnNum})`);
+      let toastText = '';
+      let notifTitle = '';
+      let notifBody = '';
+      let notifTag = `siege-${eventKind}-${gameDoc.id}`;
+
+      if (eventKind === 'challenge') {
+        toastText = `⚔️ ${oppName} challenged you to a match! Open it to choose your colors.`;
+        notifTitle = 'New Siege Challenge!';
+        notifBody = `${oppName} challenged you to a match. Click to open and choose your colors.`;
+      } else if (eventKind === 'challenge_and_turn') {
+        toastText = `⚔️ ${oppName} challenged you & finished Turn 1 — it's your turn!`;
+        notifTitle = 'New Siege Challenge — Your Turn!';
+        notifBody = `${oppName} challenged you and completed Turn 1. Click to join & play!`;
+      } else {
+        toastText = `⚔️ ${oppName} completed their turn — it's your turn! (Turn ${turnNum})`;
+        notifTitle = 'Your turn in Siege!';
+        notifBody = `${oppName} completed their turn (Turn ${turnNum}). Click to open the match.`;
       }
 
-      if (!isTurnNotifsEnabled()) return;
+      if (!viewingThisMatchInForeground) {
+        showToast(toastText);
+      }
+
       playTurnNotificationChime();
 
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && !viewingThisMatchInForeground) {
         try {
-          const notif = new Notification('Your turn in Siege!', {
-            body: `${oppName} completed their turn (Turn ${turnNum}). Click to open the match.`,
-            tag: `siege-turn-${gameDoc.id}`,
+          const notif = new Notification(notifTitle, {
+            body: notifBody,
+            tag: notifTag,
             renotify: true
           });
           notif.onclick = () => {
@@ -6563,6 +6952,116 @@
           };
         } catch {}
       }
+    }
+
+    // -------------------------------------------------------------------------
+    // Async Completed Match Win/Loss Announcement Queue (Lobby / Returning Player)
+    // -------------------------------------------------------------------------
+    let pendingAsyncResultQueue = []; // array of gameDocs awaiting announcement
+
+    function getSeenResultsKey() {
+      return currentUser ? `siege_seen_results_v1_${currentUser.uid}` : null;
+    }
+
+    function loadSeenResultsSet() {
+      const key = getSeenResultsKey();
+      if (!key) return null;
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw === null) return null; // Not initialized yet
+        const arr = JSON.parse(raw);
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch {
+        return new Set();
+      }
+    }
+
+    function saveSeenResultsSet(set) {
+      const key = getSeenResultsKey();
+      if (!key) return;
+      try {
+        const list = Array.from(set).slice(-200);
+        localStorage.setItem(key, JSON.stringify(list));
+      } catch {}
+    }
+
+    function markOnlineResultSeen(gameId) {
+      if (!gameId || !currentUser) return;
+      const set = loadSeenResultsSet() || new Set();
+      set.add(gameId);
+      saveSeenResultsSet(set);
+      pendingAsyncResultQueue = pendingAsyncResultQueue.filter(g => g.id !== gameId);
+    }
+
+    function showNextQueuedAsyncResult() {
+      if (!currentUser || pendingAsyncResultQueue.length === 0) return;
+      const modal = document.getElementById('victory-modal');
+      if (!modal.classList.contains('hidden')) return;
+
+      const gameDoc = pendingAsyncResultQueue.shift();
+      if (!gameDoc || !gameDoc.winner) return;
+      markOnlineResultSeen(gameDoc.id);
+
+      const mySide = gameDoc.blackUid === currentUser.uid ? 'black' : 'red';
+      const oppUid = mySide === 'black' ? gameDoc.redUid : gameDoc.blackUid;
+      const oppName = (mySide === 'black' ? gameDoc.redName : gameDoc.blackName) || 'Opponent';
+      const playerWon = (gameDoc.winner === mySide);
+
+      let winReason = playerWon ? `You defeated ${oppName}!` : `${oppName} won the match.`;
+      let winnerColorName = getPlayerRoleName(gameDoc.winner);
+      try {
+        const parsed = gameDoc.stateJson ? JSON.parse(gameDoc.stateJson) : null;
+        if (parsed?.winReason) winReason = parsed.winReason;
+        const cfg = parsed?.teamColors?.[gameDoc.winner];
+        if (cfg && cfg.chosen !== false && HERALDIC_TINCTURES[cfg.bg]) {
+          winnerColorName = HERALDIC_TINCTURES[cfg.bg].name;
+        }
+      } catch {}
+
+      showOutcomeModal({
+        isDefeat: !playerWon,
+        title: playerWon ? 'VICTORY!' : 'DEFEAT',
+        kicker: playerWon ? 'Match Complete — Victory' : 'Match Complete — Defeat',
+        subtitle: playerWon
+          ? `You (${winnerColorName}) defeated ${oppName}`
+          : `${oppName} (${winnerColorName}) defeated you`,
+        reason: winReason,
+        mode: 'async-online',
+        canUndo: false,
+        ctx: { kind: 'async', gameDoc, oppUid, oppName },
+        playSound: true
+      });
+    }
+
+    function checkUnseenCompletedHumanGames() {
+      if (!currentUser || !seededBlackGames || !seededRedGames) return;
+      const completed = allGames
+        .filter(g => !!g.winner && (g.blackUid === currentUser.uid || g.redUid === currentUser.uid))
+        .sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+
+      let seenSet = loadSeenResultsSet();
+      if (seenSet === null) {
+        // First time initializing: mark older historical matches (>10 min old) as seen so we don't spam old history
+        seenSet = new Set();
+        const cutoff = Date.now() - 10 * 60 * 1000;
+        for (const g of completed) {
+          if ((g.updatedAt || 0) < cutoff) seenSet.add(g.id);
+        }
+        saveSeenResultsSet(seenSet);
+      }
+
+      const queuedIds = new Set(pendingAsyncResultQueue.map(g => g.id));
+      const viewingBoard = document.getElementById('lobby-screen').classList.contains('hidden');
+
+      for (const g of completed) {
+        if (seenSet.has(g.id) || queuedIds.has(g.id)) continue;
+        // If already viewing this exact game live on the board, handleScopedGamesMerged handles declareWinner directly
+        if (viewingBoard && gameMode === 'online' && activeOnlineGameId === g.id) continue;
+        pendingAsyncResultQueue.push(g);
+        queuedIds.add(g.id);
+      }
+
+      showNextQueuedAsyncResult();
     }
 
     function processIncomingHumanGames(docsList, isSideSeeded) {
@@ -6577,10 +7076,36 @@
         });
         if (!isSideSeeded) continue;
 
+        // 0. Human match just finished while away / in background tab
+        if (prev && !prev.winner && g.winner && isTurnNotifsEnabled()) {
+          const oppName = (mySide === 'black' ? g.redName : g.blackName) || 'Your opponent';
+          const playerWon = (g.winner === mySide);
+          if (document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            try {
+              const notif = new Notification(playerWon ? 'Victory in Siege!' : 'Defeat in Siege', {
+                body: playerWon ? `You won your match against ${oppName}!` : `${oppName} won your match.`,
+                tag: `siege-result-${g.id}`,
+                renotify: true
+              });
+              notif.onclick = () => {
+                window.focus();
+                notif.close();
+              };
+            } catch {}
+          }
+          continue;
+        }
+
+        // 1. New match challenge received (you are Player 2 / 'red')
+        if (!prev && !g.winner && mySide === 'red') {
+          notifyHumanMatchEvent(g, g.turn === mySide ? 'challenge_and_turn' : 'challenge');
+          continue;
+        }
+
+        // 2. Human opponent completed their turn and passed control to you
         const flippedToMe = !!(prev && !prev.winner && !g.winner && prev.turn !== mySide && g.turn === mySide);
-        const brandNewReadyForMe = !!(!prev && !g.winner && g.turn === mySide);
-        if (flippedToMe || brandNewReadyForMe) {
-          notifyHumanOpponentTurnCompleted(g);
+        if (flippedToMe) {
+          notifyHumanMatchEvent(g, 'turn');
         }
       }
     }
@@ -6594,6 +7119,7 @@
       updateDocumentTurnTitle();
       renderLobbyGames();
       renderPlayersDirectory();
+      checkUnseenCompletedHumanGames();
 
       // Real-time live-update open online board on EVERY opponent move & turn submit
       if (gameMode === 'online' && activeOnlineGameId) {
@@ -6656,6 +7182,7 @@
       gamesBlackMap.clear();
       gamesRedMap.clear();
       knownHumanGameTurns.clear();
+      pendingAsyncResultQueue = [];
       seededBlackGames = false;
       seededRedGames = false;
 
@@ -6672,7 +7199,6 @@
         showLobbySignedIn();
         renderLobbyAIOpponents();
         renderLobbyGames();
-        renderMatchHistory();
         renderPlayersDirectory();
         renderMatchAvatars();
       }, err => {
@@ -6736,7 +7262,7 @@
         onAuthStateChanged(auth, async user => {
           currentUser = user;
           if (user) {
-            // Ensure player record exists without writing login timestamps (protects online presence privacy)
+            // Ensure player record exists and record internal lastLoginAt (used strictly for sorting unplayed players, never displayed)
             try {
               const fallbackName = user.displayName || (user.email ? user.email.split('@')[0] : 'Player');
               const playerRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', user.uid);
@@ -6744,19 +7270,17 @@
               if (!existingSnap.exists()) {
                 const initDoc = {
                   uid: user.uid,
-                  displayName: fallbackName
+                  displayName: fallbackName,
+                  lastLoginAt: Date.now()
                 };
                 if (hasSavedLocalAvatar()) initDoc.avatar = loadLocalAvatar();
                 await setDoc(playerRef, initDoc, { merge: true });
               } else {
                 const existing = existingSnap.data();
-                const patch = {};
+                const patch = { uid: user.uid, lastLoginAt: Date.now() };
                 if (!existing.displayName) patch.displayName = fallbackName;
                 if (!existing.avatar && hasSavedLocalAvatar()) patch.avatar = loadLocalAvatar();
-                if (Object.keys(patch).length > 0) {
-                  patch.uid = user.uid;
-                  await setDoc(playerRef, patch, { merge: true });
-                }
+                await setDoc(playerRef, patch, { merge: true });
               }
             } catch (e) {
               console.error('Profile sync error:', e);
@@ -6765,6 +7289,7 @@
               }
             }
             updateTurnNotifsButtonUI();
+            armOneTimeBrowserNotifPrompt();
             showLobbySignedIn();
             subscribeToLobbyData();
           } else {
@@ -6774,6 +7299,9 @@
             gamesBlackMap.clear();
             gamesRedMap.clear();
             knownHumanGameTurns.clear();
+            pendingAsyncResultQueue = [];
+            activeResultModalCtx = null;
+            document.getElementById('victory-modal').classList.add('hidden');
             seededBlackGames = false;
             seededRedGames = false;
             allGames = [];
@@ -7003,7 +7531,18 @@
       const myIntactGates = getCastleIntactGates(myCastle);
       const enemyIntactGates = getCastleIntactGates(enemyCastle);
 
-      const enemyGateHexes = enemyCastleOpen ? getAllGateHexes(enemyCastle) : getIntactGateHexes(enemyCastle);
+      const allEnemyGateAdjKeys = new Set();
+      let occupiedEnemyGates = 0;
+      for (const gh of getAllGateHexes(enemyCastle)) {
+        allEnemyGateAdjKeys.add(keyOf(gh.c, gh.r));
+        const occ = getUnitAt(gh.c, gh.r);
+        if (occ && occ.team === aiTeam) occupiedEnemyGates++;
+      }
+      const remainingGatesForSiege = Math.max(0, allEnemyGateAdjKeys.size - occupiedEnemyGates);
+
+      const enemyGateHexes = (enemyCastleOpen || remainingGatesForSiege === 1)
+        ? getAllGateHexes(enemyCastle)
+        : getIntactGateHexes(enemyCastle);
       const distToEnemyGates = computeLandBFS(enemyGateHexes, aiTeam);
 
       const threateningEnemies = state.units.filter(e =>
@@ -7017,15 +7556,6 @@
 
       const allEnemyHexes = state.units.filter(e => e.team === enemyTeam).map(e => ({ c: e.c, r: e.r }));
       const distToAnyEnemy = computeLandBFS(allEnemyHexes, aiTeam);
-
-      const intactEnemyGateAdjKeys = new Set();
-      let occupiedIntactGates = 0;
-      for (const gh of getIntactGateHexes(enemyCastle)) {
-        intactEnemyGateAdjKeys.add(keyOf(gh.c, gh.r));
-        const occ = getUnitAt(gh.c, gh.r);
-        if (occ && occ.team === aiTeam) occupiedIntactGates++;
-      }
-      const remainingGatesForSiege = Math.max(0, enemyIntactGates - occupiedIntactGates);
 
       const dangerMap = computeEnemyDangerMap(enemyTeam);
       const myRangedUnits = state.units.filter(x => x.team === aiTeam && (x.type === 'archer' || x.type === 'catapult'));
@@ -7044,7 +7574,7 @@
         const curGateDist = distToEnemyGates.has(curKey) ? distToEnemyGates.get(curKey) : 14;
         const curEnemyDist = distToAnyEnemy.has(curKey) ? distToAnyEnemy.get(curKey) : 14;
         const curThreat = assessHexThreat(u, u.c, u.r, dangerMap, cfg.dangerWeight);
-        const onEnemyGate = intactEnemyGateAdjKeys.has(curKey);
+        const onEnemyGate = allEnemyGateAdjKeys.has(curKey);
         const inOwnCastle = (u.c === myCastle.c && u.r === myCastle.r);
         const myVal = AI_UNIT_VALUE[u.type] || 80;
 
@@ -7270,11 +7800,11 @@
             }
           }
 
-          // Siege hex directly adjacent to an intact enemy gate
-          if (intactEnemyGateAdjKeys.has(mk)) {
+          // Siege hex directly adjacent to one of the enemy castle's 3 gates
+          if (allEnemyGateAdjKeys.has(mk)) {
             score += remainingGatesForSiege === 1 ? 210 : 90;
           }
-          if (onEnemyGate && !intactEnemyGateAdjKeys.has(mk) && !curThreat.isLethal) {
+          if (onEnemyGate && !allEnemyGateAdjKeys.has(mk) && !curThreat.isLethal) {
             score -= 75;
           }
 
@@ -7506,7 +8036,6 @@
       if (overallBadge) {
         overallBadge.textContent = `${totalW}W – ${totalL}L`;
       }
-      renderMatchHistory();
     }
 
     function resumeSavedAIGame(diff = aiDifficulty) {
@@ -8016,36 +8545,36 @@
     document.getElementById('btn-toggle-turn-notifs').addEventListener('click', async () => {
       if (isTurnNotifsEnabled()) {
         setTurnNotifsEnabled(false);
-        showToast('Turn alerts disabled.');
+        showToast('Notifications turned off.');
         return;
       }
       if (typeof Notification === 'undefined') {
         setTurnNotifsEnabled(true);
-        showToast('In-app turn alerts & chime enabled! (This browser does not support OS notifications.)');
+        showToast('In-app notifications & chime enabled for human matches!');
         return;
       }
       if (Notification.permission === 'granted') {
         setTurnNotifsEnabled(true);
-        showToast('Browser turn alerts enabled for human matches!');
+        showToast('Notifications turned on for human challenges & turns!');
         return;
       }
       if (Notification.permission === 'denied') {
         setTurnNotifsEnabled(true);
-        showToast('Browser notifications are blocked in browser settings — in-app alerts & tab badge enabled.');
+        showToast('Browser popups are blocked in settings — in-app notifications & tab badge enabled.');
         return;
       }
       try {
+        try { localStorage.setItem(NOTIF_PROMPTED_KEY, '1'); } catch {}
         const perm = await Notification.requestPermission();
+        setTurnNotifsEnabled(true);
         if (perm === 'granted') {
-          setTurnNotifsEnabled(true);
-          showToast('Browser turn alerts enabled for human matches!');
+          showToast('Notifications turned on for human challenges & turns!');
         } else {
-          setTurnNotifsEnabled(false);
-          showToast('Browser notification permission was not granted.');
+          showToast('In-app notifications & tab badge enabled.');
         }
       } catch {
         setTurnNotifsEnabled(true);
-        showToast('In-app turn alerts enabled.');
+        showToast('In-app notifications enabled.');
       }
     });
 
@@ -8126,25 +8655,52 @@
       document.getElementById('rules-modal').classList.add('hidden');
     });
 
-    // Victory Modal buttons
+    // Victory / Defeat Modal buttons
+    function closeOutcomeModal() {
+      document.getElementById('victory-modal').classList.add('hidden');
+      const wasAsync = activeResultModalCtx && activeResultModalCtx.kind === 'async';
+      activeResultModalCtx = null;
+      if (wasAsync) {
+        setTimeout(showNextQueuedAsyncResult, 180);
+      }
+    }
+
+    document.getElementById('btn-victory-close').addEventListener('click', closeOutcomeModal);
+    document.getElementById('btn-victory-dismiss').addEventListener('click', closeOutcomeModal);
     document.getElementById('btn-victory-undo').addEventListener('click', undoLastAction);
+    document.getElementById('btn-victory-view-board').addEventListener('click', () => {
+      const gDoc = activeResultModalCtx?.gameDoc;
+      document.getElementById('victory-modal').classList.add('hidden');
+      activeResultModalCtx = null;
+      if (gDoc) {
+        openOnlineGame(gDoc, { suppressWinnerModal: true });
+      }
+    });
     document.getElementById('btn-victory-lobby').addEventListener('click', () => {
       aiRunToken++;
       aiThinking = false;
       aiTrail = null;
       renderLobbyAIOpponents();
       document.getElementById('victory-modal').classList.add('hidden');
+      activeResultModalCtx = null;
       document.getElementById('lobby-screen').classList.remove('hidden');
+      setTimeout(showNextQueuedAsyncResult, 220);
     });
     document.getElementById('btn-victory-rematch').addEventListener('click', () => {
-      if (gameMode !== 'online' || !activeOnlineGameMeta || !currentUser) return;
-      const oppUid = activeOnlineGameMeta.blackUid === currentUser.uid
-        ? activeOnlineGameMeta.redUid
-        : activeOnlineGameMeta.blackUid;
-      const oppName = activeOnlineGameMeta.blackUid === currentUser.uid
-        ? activeOnlineGameMeta.redName
-        : activeOnlineGameMeta.blackName;
+      if (!currentUser) return;
+      let oppUid = activeResultModalCtx?.oppUid || null;
+      let oppName = activeResultModalCtx?.oppName || null;
+      if (!oppUid && gameMode === 'online' && activeOnlineGameMeta) {
+        oppUid = activeOnlineGameMeta.blackUid === currentUser.uid
+          ? activeOnlineGameMeta.redUid
+          : activeOnlineGameMeta.blackUid;
+        oppName = activeOnlineGameMeta.blackUid === currentUser.uid
+          ? activeOnlineGameMeta.redName
+          : activeOnlineGameMeta.blackName;
+      }
+      if (!oppUid) return;
       document.getElementById('victory-modal').classList.add('hidden');
+      activeResultModalCtx = null;
       openMatchSetupModal({
         mode: 'online-create',
         opponent: { uid: oppUid, displayName: oppName || 'Opponent' }
@@ -8152,6 +8708,7 @@
     });
     document.getElementById('btn-victory-new').addEventListener('click', () => {
       document.getElementById('victory-modal').classList.add('hidden');
+      activeResultModalCtx = null;
       if (gameMode === 'ai') openMatchSetupModal({ mode: 'ai', difficulty: aiDifficulty });
       else openMatchSetupModal({ mode: 'local' });
     });
@@ -8335,7 +8892,7 @@
         points: [
           '<strong>Destroying the 3 Gates:</strong> Attack any intact gate from its facing side—Pikemen and Knights from the adjacent gate hex, Archers facing it within 2 hexes, or a Cannon lined up straight at it. <strong>1 hit destroys that gate!</strong>',
           '<strong>Win #1 — Castle Capture:</strong> Once all <strong>3 gates are destroyed</strong>, the castle turns <strong>OPEN</strong>—move any piece onto the enemy castle hex to win immediately.',
-          '<strong>Win #2 — 2-Turn Siege:</strong> Station your units directly adjacent to <strong>every remaining intact gate</strong> (all 3 gates, or both remaining gates if 1 is destroyed, etc.) and hold that siege for <strong>2 consecutive turns</strong>.'
+          '<strong>Win #2 — 2-Turn Siege:</strong> Block off all <strong>3 enemy castle gates</strong> by stationing your units in the <strong>3 hexes directly adjacent to the gates</strong> (solid wall hexes do not count) and hold all 3 gate hexes for <strong>2 consecutive turns</strong>.'
         ],
         tip: 'Try clicking "Destroy Gate" below the diagram—or switch to "2-Turn Siege" to see how gate positioning works!'
       },
@@ -9159,13 +9716,15 @@
             drawCaption('Hit #3: All 3 gates destroyed → move onto OPEN castle to win!', 220, 314, '#86efac');
           }
         } else {
-          // 2-Turn Siege: NE gate destroyed, S & NW gates still intact -> must hold BOTH remaining gate hexes!
-          drawMiniCastle(0, 0, { enemy: true, gates: [0, 1, 1], gateDirs: [1, 3, 5], rad: HS * 1.08 });
+          // 2-Turn Siege: all 3 gate hexes (NE, S, NW) must be blocked off for 2 consecutive turns
+          drawMiniCastle(0, 0, { enemy: true, gates: [1, 1, 1], gateDirs: [1, 3, 5], rad: HS * 1.08 });
+          drawHighlight(1, -1, 'gate');
           drawHighlight(0, 1, 'gate');
           drawHighlight(-1, 0, 'gate');
+          drawMiniUnit(1, -1, 'knight');
           drawMiniUnit(0, 1, 'pikeman', { selected: true });
           drawMiniUnit(-1, 0, 'pikeman');
-          drawCaption('Hold every remaining intact gate hex (S & NW) for 2 turns to win!', 220, 314, '#fde68a');
+          drawCaption('Block all 3 gate hexes (NE, S & NW) for 2 turns to win by siege!', 220, 314, '#fde68a');
         }
 
       // --- STEP 8: ADVANCED (GARRISON & FRIENDLY SWAP) ---
@@ -9247,8 +9806,18 @@
       }
     });
 
-    // Responsive canvas observer
-    const ro = new ResizeObserver(() => resizeCanvas());
+    // Responsive canvas observer (auto-refits board on orientation flip or major viewport resize)
+    let lastObservedPortrait = isMobilePortraitLayout();
+    const ro = new ResizeObserver(() => {
+      const nowPortrait = isMobilePortraitLayout();
+      const prevW = canvasW;
+      const prevH = canvasH;
+      resizeCanvas();
+      if (nowPortrait !== lastObservedPortrait || Math.abs(canvasW - prevW) > 60 || Math.abs(canvasH - prevH) > 60) {
+        lastObservedPortrait = nowPortrait;
+        fitBoardToView();
+      }
+    });
     ro.observe(boardContainer);
 
     // =========================================================================
@@ -9480,6 +10049,151 @@
       }
     });
 
+    // =========================================================================
+    // 14. PROGRESSIVE WEB APP (PWA) INSTALL & OFFLINE SUPPORT
+    // =========================================================================
+    let deferredInstallPrompt = null;
+
+    function isRunningStandalonePWA() {
+      return (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        window.navigator.standalone === true
+      );
+    }
+
+    function isIOSDevice() {
+      const ua = window.navigator.userAgent || '';
+      return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function isIOSSafariBrowser() {
+      if (!isIOSDevice()) return false;
+      const ua = window.navigator.userAgent || '';
+      // Exclude Chrome (CriOS), Firefox (FxiOS), Edge (EdgiOS), Opera (OPiOS), and common in-app webviews
+      return /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|FBAN|FBAV|Instagram|Line\//i.test(ua);
+    }
+
+    function setPwaModalTab(tab) {
+      const isIosTab = tab === 'ios';
+      document.getElementById('btn-pwa-tab-android')?.classList.toggle('selected', !isIosTab);
+      document.getElementById('btn-pwa-tab-ios')?.classList.toggle('selected', isIosTab);
+      document.getElementById('pwa-panel-android')?.classList.toggle('hidden', isIosTab);
+      document.getElementById('pwa-panel-ios')?.classList.toggle('hidden', !isIosTab);
+
+      const nativeBtn = document.getElementById('btn-pwa-native-install');
+      if (nativeBtn) nativeBtn.classList.toggle('hidden', !deferredInstallPrompt);
+
+      const nonSafariNote = document.getElementById('pwa-ios-non-safari-note');
+      if (nonSafariNote) nonSafariNote.classList.toggle('hidden', !(isIOSDevice() && !isIOSSafariBrowser()));
+    }
+
+    function openPwaInstallModal() {
+      setPwaModalTab(isIOSDevice() ? 'ios' : 'android');
+      document.getElementById('pwa-install-modal')?.classList.remove('hidden');
+    }
+
+    function closePwaInstallModal() {
+      document.getElementById('pwa-install-modal')?.classList.add('hidden');
+    }
+
+    function refreshPwaInstallButtonVisibility() {
+      const btn = document.getElementById('btn-lobby-install');
+      if (!btn) return;
+      btn.classList.toggle('hidden', isRunningStandalonePWA());
+      const nativeBtn = document.getElementById('btn-pwa-native-install');
+      if (nativeBtn) nativeBtn.classList.toggle('hidden', !deferredInstallPrompt);
+    }
+
+    async function triggerNativePwaInstall() {
+      if (!deferredInstallPrompt) {
+        openPwaInstallModal();
+        return false;
+      }
+      try {
+        await deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          closePwaInstallModal();
+          refreshPwaInstallButtonVisibility();
+          showToast('Installing Siege to your home screen!');
+          return true;
+        }
+      } catch (err) {
+        console.warn('PWA install prompt error:', err);
+      }
+      return false;
+    }
+
+    function updateOfflineIndicator() {
+      const el = document.getElementById('offline-indicator');
+      if (!el) return;
+      el.classList.toggle('hidden', navigator.onLine !== false);
+    }
+
+    function initPWA() {
+      refreshPwaInstallButtonVisibility();
+      updateOfflineIndicator();
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        refreshPwaInstallButtonVisibility();
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        closePwaInstallModal();
+        refreshPwaInstallButtonVisibility();
+        showToast('Siege installed! You can now launch it from your home screen.');
+      });
+
+      window.addEventListener('online', () => {
+        updateOfflineIndicator();
+        showToast('Back online!');
+      });
+      window.addEventListener('offline', () => {
+        updateOfflineIndicator();
+      });
+
+      const displayModeMq = window.matchMedia('(display-mode: standalone)');
+      if (displayModeMq && displayModeMq.addEventListener) {
+        displayModeMq.addEventListener('change', refreshPwaInstallButtonVisibility);
+      }
+
+      document.getElementById('btn-lobby-install')?.addEventListener('click', () => {
+        if (deferredInstallPrompt && !isIOSDevice()) {
+          triggerNativePwaInstall();
+        } else {
+          openPwaInstallModal();
+        }
+      });
+
+      document.getElementById('btn-pwa-native-install')?.addEventListener('click', triggerNativePwaInstall);
+      document.getElementById('btn-pwa-tab-android')?.addEventListener('click', () => setPwaModalTab('android'));
+      document.getElementById('btn-pwa-tab-ios')?.addEventListener('click', () => setPwaModalTab('ios'));
+      document.getElementById('close-pwa-modal')?.addEventListener('click', closePwaInstallModal);
+      document.getElementById('btn-pwa-modal-done')?.addEventListener('click', closePwaInstallModal);
+      document.getElementById('pwa-install-modal')?.addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) closePwaInstallModal();
+      });
+      document.getElementById('btn-pwa-copy-link')?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.origin);
+          showToast('Link copied! Paste it into Safari to install.');
+        } catch {
+          showToast('Copy the URL from your address bar and open it in Safari.');
+        }
+      });
+      window.addEventListener('keydown', (e) => {
+        const m = document.getElementById('pwa-install-modal');
+        if (m && !m.classList.contains('hidden') && e.key === 'Escape') {
+          closePwaInstallModal();
+        }
+      });
+    }
+
     // Boot
     state = createInitialState();
     resizeCanvas();
@@ -9488,6 +10202,7 @@
     updateHUD();
     render();
     renderLobbyAIOpponents();
+    initPWA();
     initFirebase();
   </script>
 </body>
