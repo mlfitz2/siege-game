@@ -12,8 +12,34 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
   <title>Siege — Tactical Strategy</title>
   <meta name="description" content="Asynchronous turn-based hexagonal tactical strategy game with local pass-and-play and online multiplayer." />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta property="og:title" content="Siege — Tactical Strategy" />
   <meta property="og:description" content="Asynchronous turn-based hexagonal tactical strategy game with local pass-and-play and online multiplayer." />
+  <script>
+    (function () {
+      if (typeof window === 'undefined' || typeof window.fetch !== 'function') return;
+      const origFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        try {
+          const url = typeof input === 'string'
+            ? input
+            : (input && typeof input.url === 'string' ? input.url : '');
+          if (
+            url.includes('identitytoolkit.googleapis.com') ||
+            url.includes('securetoken.googleapis.com') ||
+            url.includes('www.googleapis.com/identitytoolkit')
+          ) {
+            const nextInit = Object.assign({}, init || {});
+            if (!nextInit.referrerPolicy || nextInit.referrerPolicy === 'no-referrer') {
+              nextInit.referrerPolicy = 'strict-origin-when-cross-origin';
+            }
+            return origFetch(input, nextInit);
+          }
+        } catch (_) {}
+        return origFetch(input, init);
+      };
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
