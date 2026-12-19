@@ -9,7 +9,6 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Siege" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
   <title>Siege — Tactical Strategy</title>
   <meta name="description" content="Asynchronous turn-based hexagonal tactical strategy game with local pass-and-play and online multiplayer." />
@@ -197,6 +196,28 @@
       max-width: 92%;
       text-align: center;
       transition: opacity 0.25s ease;
+    }
+    #match-alert-banner {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translate(-50%, -140%);
+      z-index: 80;
+      width: min(94vw, 420px);
+      background: rgba(18, 26, 21, 0.97);
+      border: 1.5px solid rgba(243, 198, 79, 0.72);
+      border-radius: 16px;
+      padding: 10px 12px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.7), 0 0 20px rgba(243, 198, 79, 0.2);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    }
+    #match-alert-banner.visible {
+      transform: translate(-50%, 0);
+      opacity: 1;
+      pointer-events: auto;
     }
     .modal-backdrop {
       position: fixed;
@@ -861,7 +882,7 @@
         <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="font-display text-base font-bold text-amber-300">Active Games</h2>
-            <p class="text-[11px] text-zinc-400">Notifications alert you when a player challenges you or finishes their turn while Siege is open.</p>
+            <p id="active-games-notif-note" class="text-[11px] text-zinc-400">Banner alerts notify you when a player challenges you or finishes their turn while Siege is open.</p>
           </div>
           <span id="games-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-950/70 border border-amber-500/40 text-amber-200 shrink-0">0 Active</span>
         </div>
@@ -1453,6 +1474,21 @@
       <div class="flex items-center justify-between gap-2 pt-1 text-[11px] text-zinc-400">
         <span>Works full-screen &amp; supports offline AI play.</span>
         <button id="btn-pwa-modal-done" type="button" class="hud-btn px-4 py-1.5">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Top Slide-Down In-App Banner Notification -->
+  <div id="match-alert-banner" role="status" aria-live="polite">
+    <div class="flex items-center gap-3">
+      <img src="/pwa-192x192.png" alt="" class="w-10 h-10 rounded-xl border border-amber-400/50 shrink-0 shadow" />
+      <div class="min-w-0 flex-1">
+        <div id="match-alert-banner-title" class="text-xs font-extrabold text-amber-300 truncate">Your turn in Siege!</div>
+        <div id="match-alert-banner-body" class="text-[11px] text-zinc-200 leading-snug line-clamp-2"></div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-alert-banner-open" type="button" class="end-turn-btn px-3 py-1.5 text-[11px]">Open</button>
+        <button id="btn-alert-banner-close" type="button" class="hud-btn px-2 py-1.5 text-[11px]" aria-label="Dismiss notification">✕</button>
       </div>
     </div>
   </div>
@@ -6787,7 +6823,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // Human-Opponent Notifications (Completed Turns & New Challenges — On by default)
+    // Human-Opponent Banner Notifications (OS PWA Banners + App Badge + Top Banner)
     // -------------------------------------------------------------------------
     const TURN_NOTIF_PREF_KEY = 'siege_turn_notifs_v1';
     const NOTIF_PROMPTED_KEY = 'siege_notif_prompted_v1';
@@ -6796,6 +6832,15 @@
     let seededBlackGames = false;
     let seededRedGames = false;
     let browserNotifPromptArmed = false;
+    let activeAlertBannerGameDoc = null;
+    let alertBannerTimer = null;
+    let pendingDeepLinkGameId = (() => {
+      try {
+        return new URLSearchParams(window.location.search).get('game') || null;
+      } catch {
+        return null;
+      }
+    })();
 
     function isTurnNotifsEnabled() {
       try {
@@ -6813,38 +6858,131 @@
       updateTurnNotifsButtonUI();
     }
 
+    function getNotifPromptedKey() {
+      return `${NOTIF_PROMPTED_KEY}_${isRunningStandalonePWA() ? 'pwa' : 'web'}`;
+    }
+
     function armOneTimeBrowserNotifPrompt() {
       if (browserNotifPromptArmed) return;
       if (!isTurnNotifsEnabled()) return;
       if (typeof Notification === 'undefined' || Notification.permission !== 'default') return;
+      const pKey = getNotifPromptedKey();
       try {
-        if (localStorage.getItem(NOTIF_PROMPTED_KEY) === '1') return;
+        if (localStorage.getItem(pKey) === '1') return;
       } catch {}
       browserNotifPromptArmed = true;
       document.addEventListener('pointerdown', () => {
         if (!currentUser || !isTurnNotifsEnabled()) return;
         if (typeof Notification === 'undefined' || Notification.permission !== 'default') return;
-        try { localStorage.setItem(NOTIF_PROMPTED_KEY, '1'); } catch {}
+        try { localStorage.setItem(pKey, '1'); } catch {}
         Notification.requestPermission().then(() => updateTurnNotifsButtonUI()).catch(() => {});
       }, { once: true });
     }
 
     function updateTurnNotifsButtonUI() {
       const btn = document.getElementById('btn-toggle-turn-notifs');
+      const note = document.getElementById('active-games-notif-note');
       if (!btn) return;
       const supported = (typeof Notification !== 'undefined');
       const perm = supported ? Notification.permission : 'unsupported';
       const enabled = isTurnNotifsEnabled();
+      const needsIOSInstall = isIOSDevice() && !isRunningStandalonePWA() && !supported;
 
       if (!enabled) {
-        btn.textContent = '🔕 Notifications: Off';
+        btn.textContent = '🔕 Banner Alerts: Off';
         btn.className = 'hud-btn px-3 py-1.5 text-zinc-300';
+      } else if (needsIOSInstall) {
+        btn.textContent = '🔔 Banner Alerts: On';
+        btn.className = 'hud-btn px-3 py-1.5 border-emerald-400/60 text-emerald-200';
       } else if (supported && perm === 'denied') {
-        btn.textContent = '🔔 Notifications: In-App';
+        btn.textContent = '🔔 Alerts: In-App';
         btn.className = 'hud-btn px-3 py-1.5 border-amber-400/50 text-amber-200';
       } else {
-        btn.textContent = '🔔 Notifications: On';
+        btn.textContent = '🔔 Banner Alerts: On';
         btn.className = 'hud-btn px-3 py-1.5 border-emerald-400/60 text-emerald-200';
+      }
+
+      if (note) {
+        if (needsIOSInstall) {
+          note.textContent = 'In-app alerts are on. Tap "Download the App" to add Siege to your iPhone Home Screen for iOS banner alerts.';
+        } else {
+          note.textContent = 'Banner alerts notify you when a player challenges you or finishes their turn while Siege is open.';
+        }
+      }
+    }
+
+    function hideMatchAlertBanner() {
+      const el = document.getElementById('match-alert-banner');
+      if (el) el.classList.remove('visible');
+      activeAlertBannerGameDoc = null;
+      if (alertBannerTimer) {
+        clearTimeout(alertBannerTimer);
+        alertBannerTimer = null;
+      }
+    }
+
+    function showMatchAlertBanner(title, body, gameDoc = null) {
+      const el = document.getElementById('match-alert-banner');
+      const titleEl = document.getElementById('match-alert-banner-title');
+      const bodyEl = document.getElementById('match-alert-banner-body');
+      const openBtn = document.getElementById('btn-alert-banner-open');
+      if (!el || !titleEl || !bodyEl) return;
+
+      activeAlertBannerGameDoc = gameDoc;
+      titleEl.textContent = title;
+      bodyEl.textContent = body;
+      if (openBtn) openBtn.classList.toggle('hidden', !gameDoc);
+
+      el.classList.add('visible');
+      if (alertBannerTimer) clearTimeout(alertBannerTimer);
+      alertBannerTimer = setTimeout(hideMatchAlertBanner, 8000);
+    }
+
+    async function showSystemBannerNotification({ title, body, tag, gameId = null, gameDoc = null }) {
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
+      const options = {
+        body,
+        tag: tag || 'siege-alert',
+        renotify: true,
+        icon: '/pwa-192x192.png',
+        badge: '/pwa-192x192.png',
+        vibrate: [160, 80, 160],
+        data: {
+          gameId,
+          url: gameId ? `/?game=${encodeURIComponent(gameId)}` : '/'
+        }
+      };
+
+      // Prefer ServiceWorkerRegistration.showNotification — required for Android Chrome & iOS Home Screen PWAs
+      if ('serviceWorker' in navigator) {
+        try {
+          const reg = await Promise.race([
+            navigator.serviceWorker.ready,
+            new Promise((_, reject) => setTimeout(() => reject(new Error('sw-timeout')), 1500))
+          ]);
+          if (reg && typeof reg.showNotification === 'function') {
+            await reg.showNotification(title, options);
+            return true;
+          }
+        } catch {}
+      }
+
+      // Desktop browser fallback when SW isn't active yet
+      try {
+        const notif = new Notification(title, {
+          body,
+          tag: options.tag,
+          renotify: true,
+          icon: options.icon
+        });
+        notif.onclick = () => {
+          window.focus();
+          if (gameDoc) openOnlineGame(gameDoc);
+          notif.close();
+        };
+        return true;
+      } catch {
+        return false;
       }
     }
 
@@ -6874,6 +7012,9 @@
     function updateDocumentTurnTitle() {
       if (!currentUser) {
         document.title = BASE_PAGE_TITLE;
+        if (typeof navigator.clearAppBadge === 'function') {
+          navigator.clearAppBadge().catch(() => {});
+        }
         return;
       }
       let myTurnCount = 0;
@@ -6891,6 +7032,7 @@
           } catch {}
         }
       }
+      const totalPending = myTurnCount + pendingChallengeCount;
       if (myTurnCount > 0) {
         document.title = `(${myTurnCount}) Your Turn — Siege`;
       } else if (pendingChallengeCount > 0) {
@@ -6898,6 +7040,15 @@
       } else {
         document.title = BASE_PAGE_TITLE;
       }
+
+      // Live Home Screen App Icon Badge (Android & iOS 16.4+ installed PWAs)
+      try {
+        if (totalPending > 0 && typeof navigator.setAppBadge === 'function') {
+          navigator.setAppBadge(totalPending).catch(() => {});
+        } else if (typeof navigator.clearAppBadge === 'function') {
+          navigator.clearAppBadge().catch(() => {});
+        }
+      } catch {}
     }
 
     function notifyHumanMatchEvent(gameDoc, eventKind) {
@@ -6913,44 +7064,38 @@
         activeOnlineGameId === gameDoc.id &&
         document.getElementById('lobby-screen').classList.contains('hidden');
 
-      let toastText = '';
+      // Never bother players with alerts if they are already actively inside this match
+      if (viewingThisMatchInForeground) return;
+
       let notifTitle = '';
       let notifBody = '';
       let notifTag = `siege-${eventKind}-${gameDoc.id}`;
 
       if (eventKind === 'challenge') {
-        toastText = `⚔️ ${oppName} challenged you to a match! Open it to choose your colors.`;
         notifTitle = 'New Siege Challenge!';
-        notifBody = `${oppName} challenged you to a match. Click to open and choose your colors.`;
+        notifBody = `${oppName} challenged you to a match. Tap to choose your colors.`;
       } else if (eventKind === 'challenge_and_turn') {
-        toastText = `⚔️ ${oppName} challenged you & finished Turn 1 — it's your turn!`;
         notifTitle = 'New Siege Challenge — Your Turn!';
-        notifBody = `${oppName} challenged you and completed Turn 1. Click to join & play!`;
+        notifBody = `${oppName} challenged you and completed Turn 1. Tap to join & play!`;
       } else {
-        toastText = `⚔️ ${oppName} completed their turn — it's your turn! (Turn ${turnNum})`;
         notifTitle = 'Your turn in Siege!';
-        notifBody = `${oppName} completed their turn (Turn ${turnNum}). Click to open the match.`;
-      }
-
-      if (!viewingThisMatchInForeground) {
-        showToast(toastText);
+        notifBody = `${oppName} completed their turn (Turn ${turnNum}). Tap to play your move.`;
       }
 
       playTurnNotificationChime();
 
-      if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && !viewingThisMatchInForeground) {
-        try {
-          const notif = new Notification(notifTitle, {
-            body: notifBody,
-            tag: notifTag,
-            renotify: true
-          });
-          notif.onclick = () => {
-            window.focus();
-            openOnlineGame(gameDoc);
-            notif.close();
-          };
-        } catch {}
+      if (document.hidden) {
+        // App is backgrounded / in another tab -> fire native OS banner notification
+        showSystemBannerNotification({
+          title: notifTitle,
+          body: notifBody,
+          tag: notifTag,
+          gameId: gameDoc.id,
+          gameDoc
+        });
+      } else {
+        // Player is in the lobby or playing a different match -> sleek in-app top banner
+        showMatchAlertBanner(notifTitle, notifBody, gameDoc);
       }
     }
 
@@ -7080,18 +7225,14 @@
         if (prev && !prev.winner && g.winner && isTurnNotifsEnabled()) {
           const oppName = (mySide === 'black' ? g.redName : g.blackName) || 'Your opponent';
           const playerWon = (g.winner === mySide);
-          if (document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-            try {
-              const notif = new Notification(playerWon ? 'Victory in Siege!' : 'Defeat in Siege', {
-                body: playerWon ? `You won your match against ${oppName}!` : `${oppName} won your match.`,
-                tag: `siege-result-${g.id}`,
-                renotify: true
-              });
-              notif.onclick = () => {
-                window.focus();
-                notif.close();
-              };
-            } catch {}
+          if (document.hidden) {
+            showSystemBannerNotification({
+              title: playerWon ? 'Victory in Siege!' : 'Defeat in Siege',
+              body: playerWon ? `You won your match against ${oppName}!` : `${oppName} won your match.`,
+              tag: `siege-result-${g.id}`,
+              gameId: g.id,
+              gameDoc: g
+            });
           }
           continue;
         }
@@ -7110,6 +7251,14 @@
       }
     }
 
+    function openGameByIdIfAvailable(gameId) {
+      if (!gameId) return false;
+      const found = allGames.find(g => g.id === gameId);
+      if (!found) return false;
+      openOnlineGame(found);
+      return true;
+    }
+
     function handleScopedGamesMerged() {
       const merged = new Map();
       for (const [id, g] of gamesBlackMap.entries()) merged.set(id, g);
@@ -7120,6 +7269,16 @@
       renderLobbyGames();
       renderPlayersDirectory();
       checkUnseenCompletedHumanGames();
+
+      // Handle deep-link from tapped OS banner notification (?game=<id>)
+      if (pendingDeepLinkGameId && openGameByIdIfAvailable(pendingDeepLinkGameId)) {
+        pendingDeepLinkGameId = null;
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('game');
+          window.history.replaceState({}, '', url.pathname + url.search);
+        } catch {}
+      }
 
       // Real-time live-update open online board on EVERY opponent move & turn submit
       if (gameMode === 'online' && activeOnlineGameId) {
@@ -7149,10 +7308,6 @@
             updateHighlights();
             updateHUD();
             render();
-            if (turnChanged && state.turn === myOnlineSide && !state.winner) {
-              const oppName = (myOnlineSide === 'black' ? updated.redName : updated.blackName) || 'Opponent';
-              showToast(`${oppName} finished their turn — your turn!`);
-            }
             if (state.winner) declareWinner(state.winner, state.winReason || 'Match complete');
           } else if (turnChanged || winnerChanged) {
             activeOnlineGameMeta = updated;
@@ -8545,38 +8700,53 @@
     document.getElementById('btn-toggle-turn-notifs').addEventListener('click', async () => {
       if (isTurnNotifsEnabled()) {
         setTurnNotifsEnabled(false);
-        showToast('Notifications turned off.');
+        showToast('Banner alerts turned off.');
         return;
       }
-      if (typeof Notification === 'undefined') {
+
+      const supported = (typeof Notification !== 'undefined');
+      const perm = supported ? Notification.permission : 'unsupported';
+
+      if (!supported) {
         setTurnNotifsEnabled(true);
-        showToast('In-app notifications & chime enabled for human matches!');
+        if (isIOSDevice() && !isRunningStandalonePWA()) {
+          showToast('Alerts enabled! Add Siege to your Home Screen for iOS banner alerts.');
+        } else {
+          showToast('Banner alerts enabled for human challenges & turns!');
+        }
         return;
       }
-      if (Notification.permission === 'granted') {
+      if (perm === 'granted') {
         setTurnNotifsEnabled(true);
-        showToast('Notifications turned on for human challenges & turns!');
+        showToast('Banner alerts turned on for human challenges & turns!');
         return;
       }
-      if (Notification.permission === 'denied') {
+      if (perm === 'denied') {
         setTurnNotifsEnabled(true);
-        showToast('Browser popups are blocked in settings — in-app notifications & tab badge enabled.');
+        showToast('Device banners are blocked in phone/browser settings — in-app top banners enabled.');
         return;
       }
       try {
-        try { localStorage.setItem(NOTIF_PROMPTED_KEY, '1'); } catch {}
-        const perm = await Notification.requestPermission();
+        try { localStorage.setItem(getNotifPromptedKey(), '1'); } catch {}
+        const result = await Notification.requestPermission();
         setTurnNotifsEnabled(true);
-        if (perm === 'granted') {
-          showToast('Notifications turned on for human challenges & turns!');
+        if (result === 'granted') {
+          showToast('Banner alerts turned on for human challenges & turns!');
         } else {
-          showToast('In-app notifications & tab badge enabled.');
+          showToast('In-app banner alerts enabled.');
         }
       } catch {
         setTurnNotifsEnabled(true);
-        showToast('In-app notifications enabled.');
+        showToast('In-app banner alerts enabled.');
       }
     });
+
+    document.getElementById('btn-alert-banner-open')?.addEventListener('click', () => {
+      const gDoc = activeAlertBannerGameDoc;
+      hideMatchAlertBanner();
+      if (gDoc) openOnlineGame(gDoc);
+    });
+    document.getElementById('btn-alert-banner-close')?.addEventListener('click', hideMatchAlertBanner);
 
     document.getElementById('btn-sign-out').addEventListener('click', async () => {
       if (auth) await signOut(auth);
@@ -10192,6 +10362,18 @@
           closePwaInstallModal();
         }
       });
+
+      // Listen for notification clicks routed from the Service Worker
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', (event) => {
+          const msg = event.data;
+          if (msg && msg.type === 'SIEGE_OPEN_GAME' && msg.gameId) {
+            if (!openGameByIdIfAvailable(msg.gameId)) {
+              pendingDeepLinkGameId = msg.gameId;
+            }
+          }
+        });
+      }
     }
 
     // Boot
